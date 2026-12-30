@@ -18,6 +18,7 @@ All notable changes to this project are documented in this file.
 - GitHub Actions CI, Arch package build, release workflow, `PKGBUILD`, and AUR publish over SSH.
 - Agents window: scalable session table, last-activity column, minimum size, Schedule prompt dialog, and sleep-after-finish with cancel.
 - The dock slides up when the pointer reaches the bottom edge. Hovering Claude, Codex, or Grok slides that agent's conversation list up above the icon.
+- `README.md` describes the three programs, the build, and the i3 setup.
 
 ### Changed
 

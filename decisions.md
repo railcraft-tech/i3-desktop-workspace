@@ -63,4 +63,4 @@ The binary uses the built-in default script unless `--script PATH` is given or `
 
 ## Documentation
 
-User-facing project history goes in `CHANGELOG.md`. Lasting design choices go in this file. Both are updated with the code, including earlier work that landed before these files existed.
+User-facing project history goes in `CHANGELOG.md`. Lasting design choices go in this file. `README.md` is the short guide for building, installing, and starting the programs. These files are updated with the code, including earlier work that landed before they existed.
