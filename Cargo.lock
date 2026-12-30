@@ -489,6 +489,7 @@ dependencies = [
  "egui",
  "i18n",
  "image",
+ "serde",
  "serde_json",
  "tray",
  "x11rb",

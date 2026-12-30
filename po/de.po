@@ -207,3 +207,9 @@ msgstr "Keine Unterhaltungen"
 
 msgid "No windows"
 msgstr "Keine Fenster"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Show the OpenIdea project window for a conversation"
+msgstr "OpenIdea-Projektfenster für eine Unterhaltung anzeigen"

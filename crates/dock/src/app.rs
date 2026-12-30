@@ -1,9 +1,12 @@
 use crate::i3::{focus, group_windows, list_windows, DockWindow, WindowGroup};
 use crate::icons::{fallback_color, AgentIcons, IconCache};
+use crate::openidea::{self, SessionIndex};
+use crate::settings::{settings_title, Settings};
 use crate::stack;
 use agents::{Provider, Session};
 use anyhow::Result;
 use egui::{Color32, Pos2, Rect, Sense, Vec2};
+use std::path::Path;
 use std::time::{Duration, Instant};
 use tray::TrayRuntime;
 use x11rb::connection::{Connection, RequestConnection};
@@ -15,9 +18,12 @@ use x11rb::wrapper::ConnectionExt as _;
 const HIDDEN_HEIGHT: f32 = 6.0;
 const SHOWN_HEIGHT: f32 = 104.0;
 const ICON: f32 = 48.0;
+const SETTINGS: f32 = 36.0;
+const SETTINGS_GAP: f32 = 18.0;
 const BAR_INSET_X: f32 = 28.0;
 const BAR_INSET_Y: f32 = 10.0;
 const ICON_INSET_X: f32 = 26.0;
+const SETTINGS_SIZE: [f32; 2] = [460.0, 180.0];
 const BAR_ANIM: f32 = 0.22;
 const STACK_ANIM: f32 = 0.18;
 const STACK_CLOSE: Duration = Duration::from_millis(180);
@@ -167,6 +173,10 @@ struct DockApp {
     windows: Vec<DockWindow>,
     icons: IconCache,
     agents: AgentIcons,
+    settings: Settings,
+    openidea: SessionIndex,
+    settings_open: bool,
+    settings_float_until: Option<Instant>,
     display: Display,
     expanded: bool,
     hide_at: Option<Instant>,
@@ -191,11 +201,17 @@ impl DockApp {
     fn new(runtime: TrayRuntime, ctx: &egui::Context) -> Result<Self> {
         let display = Display::connect()?;
         let screen = display.screen_size();
+        let mut openidea = SessionIndex::default();
+        openidea.refresh();
         Ok(Self {
             runtime,
             windows: list_windows().unwrap_or_default(),
             icons: IconCache::new()?,
             agents: AgentIcons::load(ctx)?,
+            settings: Settings::load(),
+            openidea,
+            settings_open: false,
+            settings_float_until: None,
             display,
             expanded: false,
             hide_at: None,
@@ -229,6 +245,7 @@ impl DockApp {
         if let Ok(windows) = list_windows() {
             self.windows = windows;
         }
+        self.openidea.refresh();
         self.screen = self.display.screen_size();
         if let Some(StackKind::Windows(key)) = &self.stack_kind {
             if !self.groups().iter().any(|group| group.key == *key) {
@@ -241,6 +258,22 @@ impl DockApp {
 
     fn groups(&self) -> Vec<WindowGroup> {
         group_windows(&self.windows)
+    }
+
+    fn activate_conversation(&mut self, provider: Provider, session_id: &str) {
+        if self.settings.focus_openidea {
+            if let Some(project_root) = self.openidea.project_for(session_id).map(Path::to_path_buf)
+            {
+                if let Some(con_id) = openidea::window_for_project(&self.windows, &project_root) {
+                    let _ = focus(con_id);
+                    return;
+                }
+                if openidea::raise_project(&project_root) {
+                    return;
+                }
+            }
+        }
+        self.runtime.open_panel(Some(provider));
     }
 
     fn fullscreen_active(&self) -> bool {
@@ -495,6 +528,26 @@ impl eframe::App for DockApp {
         } else {
             self.panel_float_until = None;
         }
+        if self.settings_open {
+            let until = self
+                .settings_float_until
+                .get_or_insert_with(|| Instant::now() + Duration::from_secs(3));
+            if Instant::now() <= *until && self.last_float.elapsed() > Duration::from_millis(300) {
+                self.last_float = Instant::now();
+                let _ = std::process::Command::new("i3-msg")
+                    .arg(format!(
+                        "[title=\"{}\"] floating enable, resize set {} {}, move position center",
+                        settings_title(),
+                        SETTINGS_SIZE[0] as i32,
+                        SETTINGS_SIZE[1] as i32
+                    ))
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status();
+            }
+        } else {
+            self.settings_float_until = None;
+        }
         self.place(ctx);
         let animating = (self.bar_t - bar_target).abs() > 0.001
             || (self.stack_t - self.stack_target()).abs() > 0.001;
@@ -518,6 +571,32 @@ impl eframe::App for DockApp {
                     runtime.draw_panel(ui);
                 },
             );
+        }
+
+        if self.settings_open {
+            let mut settings = self.settings.clone();
+            let mut close = false;
+            ui.ctx().show_viewport_immediate(
+                egui::ViewportId::from_hash_of("dock-settings"),
+                egui::ViewportBuilder::default()
+                    .with_title(settings_title())
+                    .with_inner_size(SETTINGS_SIZE)
+                    .with_min_inner_size([360.0, 150.0])
+                    .with_resizable(true),
+                |ui, _class| {
+                    if ui.input(|input| input.viewport().close_requested()) {
+                        close = true;
+                    }
+                    close |= draw_settings(ui, &mut settings);
+                },
+            );
+            if settings != self.settings {
+                self.settings = settings;
+                let _ = self.settings.save();
+            }
+            if close {
+                self.settings_open = false;
+            }
         }
 
         let window = ui.max_rect();
@@ -651,6 +730,19 @@ impl eframe::App for DockApp {
             }
         }
 
+        let settings_rect = settings_slot(self.screen.0, window.height(), slide);
+        let settings_response = ui.interact(
+            settings_rect,
+            ui.scope_id().with("settings"),
+            Sense::click(),
+        );
+        paint_settings(ui, settings_rect, settings_response.hovered());
+        settings_response.clone().on_hover_text(settings_title());
+        if settings_response.clicked() {
+            self.settings_open = true;
+            self.settings_float_until = None;
+        }
+
         if let Some(kind) = self.stack_kind.clone() {
             if self.stack_t > 0.001 {
                 ui.set_clip_rect(window);
@@ -678,7 +770,7 @@ impl eframe::App for DockApp {
                 match kind {
                     StackKind::Agent(provider) => {
                         let sessions = self.stack_sessions(&snapshot, provider);
-                        if stack::draw(
+                        if let Some(session_id) = stack::draw(
                             ui,
                             clip,
                             panel,
@@ -688,7 +780,7 @@ impl eframe::App for DockApp {
                             self.agents.texture(provider),
                             icon.center().x,
                         ) {
-                            self.runtime.open_panel(Some(provider));
+                            self.activate_conversation(provider, &session_id);
                         }
                     }
                     StackKind::Windows(key) => {
@@ -721,7 +813,7 @@ fn overlay_height() -> f32 {
 }
 
 fn window_step(group_count: usize, bar_width: f32) -> f32 {
-    let agent_span = 3.0 * (ICON + 14.0);
+    let agent_span = 3.0 * (ICON + 14.0) + SETTINGS + SETTINGS_GAP;
     let available = (bar_width - agent_span - ICON_INSET_X * 2.0 - 16.0).max(ICON);
     if group_count == 0 {
         ICON + 14.0
@@ -762,7 +854,7 @@ fn agent_slots(screen_width: f32, window_height: f32, slide: f32) -> [(Provider,
     );
     let rect = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
     let y = rect.top() + 16.0 + ICON / 2.0;
-    let mut agent_x = rect.right() - ICON_INSET_X - ICON;
+    let mut agent_x = rect.right() - ICON_INSET_X - SETTINGS - SETTINGS_GAP - ICON;
     let mut slots = [(Provider::Grok, Rect::NOTHING); 3];
     for (index, provider) in [Provider::Grok, Provider::Codex, Provider::Claude]
         .into_iter()
@@ -775,6 +867,58 @@ fn agent_slots(screen_width: f32, window_height: f32, slide: f32) -> [(Provider,
         agent_x -= ICON + 14.0;
     }
     slots
+}
+
+fn settings_slot(screen_width: f32, window_height: f32, slide: f32) -> Rect {
+    let bar_area = Rect::from_min_max(
+        Pos2::new(0.0, window_height - SHOWN_HEIGHT + slide),
+        Pos2::new(screen_width, window_height + slide),
+    );
+    let rect = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
+    let y = rect.top() + 16.0 + ICON / 2.0;
+    Rect::from_center_size(
+        Pos2::new(rect.right() - ICON_INSET_X - SETTINGS / 2.0, y),
+        Vec2::splat(SETTINGS),
+    )
+}
+
+fn draw_settings(ui: &mut egui::Ui, settings: &mut Settings) -> bool {
+    let mut close = false;
+    egui::CentralPanel::default().show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.heading(settings_title());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(i18n::tr("Close")).clicked() {
+                    close = true;
+                }
+            });
+        });
+        ui.add_space(12.0);
+        ui.checkbox(
+            &mut settings.focus_openidea,
+            i18n::tr("Show the OpenIdea project window for a conversation"),
+        );
+    });
+    close
+}
+
+fn paint_settings(ui: &egui::Ui, rect: Rect, hovered: bool) {
+    let color = if hovered {
+        Color32::from_rgb(236, 238, 242)
+    } else {
+        Color32::from_gray(210)
+    };
+    let center = rect.center();
+    ui.painter()
+        .circle_stroke(center, 7.0, egui::Stroke::new(1.8, color));
+    ui.painter().circle_filled(center, 2.4, color);
+    for step in 0..6 {
+        let angle = step as f32 * std::f32::consts::TAU / 6.0;
+        let inner = Pos2::new(center.x + angle.cos() * 8.5, center.y + angle.sin() * 8.5);
+        let outer = Pos2::new(center.x + angle.cos() * 12.0, center.y + angle.sin() * 12.0);
+        ui.painter()
+            .line_segment([inner, outer], egui::Stroke::new(2.2, color));
+    }
 }
 
 fn approach(current: f32, target: f32, dt: f32, duration: f32) -> f32 {

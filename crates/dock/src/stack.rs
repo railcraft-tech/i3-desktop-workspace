@@ -38,8 +38,8 @@ pub fn draw(
     sessions: &[&Session],
     icon: &egui::TextureHandle,
     caret_x: f32,
-) -> bool {
-    let mut opened = false;
+) -> Option<String> {
+    let mut opened = None;
     draw_list(
         ui,
         clip,
@@ -85,7 +85,7 @@ pub fn draw(
                     Color32::from_rgb(232, 234, 238),
                 );
                 if response.clicked() {
-                    opened = true;
+                    opened = Some(session.id.clone());
                 }
             }
         },

@@ -20,6 +20,7 @@ All notable changes to this project are documented in this file.
 - The dock slides up when the pointer reaches the bottom edge. Hovering Claude, Codex, or Grok slides that agent's conversation list up above the icon.
 - `README.md` describes the three programs, the build, and the i3 setup.
 - The dock groups open windows by program. Hovering a program icon slides that program's window list up above the icon, in the same way as the agent conversation lists.
+- The dock has a Settings window. One option makes a conversation click raise the physical OpenIdea window of that conversation's project. The option is off until it is turned on, and it is stored in `~/.config/i3-dock/settings.json`.
 
 ### Changed
 
