@@ -6,7 +6,7 @@ The programs are `i3-dock`, `ai-tray-agents`, and `i3-status-aibar`. They share 
 
 ## Programs
 
-`i3-dock` is an auto-hiding overlay at the bottom of the screen. Move the pointer to the bottom edge to slide the bar up. The bar lists i3 windows and shows Claude, Codex, and Grok icons. Hover an agent icon to slide that agent's conversation list up above the icon. Click a window icon to focus it. Click an agent icon or a conversation to open the Agents window filtered to that provider.
+`i3-dock` is an auto-hiding overlay at the bottom of the screen. Move the pointer to the bottom edge to slide the bar up. The bar groups open windows by program and shows Claude, Codex, and Grok icons. Hover a program icon to slide that program's window list up above the icon. Hover an agent icon to slide that agent's conversation list up above the icon. Click a program icon to focus its current window, or click a window in the list to focus that window. Click an agent icon or a conversation to open the Agents window filtered to that provider.
 
 `ai-tray-agents` puts an icon in the i3bar tray and opens the Agents window. The window lists conversations, usage limits, and scheduled jobs. From there you can schedule a prompt for a time or for the next limit refresh, and schedule sleep after the selected conversations finish. `ai-tray-agents --show` opens the window at startup.
 

@@ -14,8 +14,61 @@ pub struct DockWindow {
     pub window_id: u32,
     pub title: String,
     pub workspace: String,
+    pub class: String,
+    pub instance: String,
     pub focused: bool,
     pub fullscreen: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct WindowGroup {
+    pub key: String,
+    pub windows: Vec<DockWindow>,
+}
+
+impl WindowGroup {
+    pub fn label(&self) -> &str {
+        &self.key
+    }
+
+    pub fn focused(&self) -> bool {
+        self.windows.iter().any(|window| window.focused)
+    }
+
+    pub fn representative(&self) -> &DockWindow {
+        self.windows
+            .iter()
+            .find(|window| window.focused)
+            .unwrap_or(&self.windows[0])
+    }
+}
+
+pub fn program_key(window: &DockWindow) -> &str {
+    if !window.class.is_empty() {
+        &window.class
+    } else if !window.instance.is_empty() {
+        &window.instance
+    } else if !window.title.is_empty() {
+        &window.title
+    } else {
+        "Window"
+    }
+}
+
+pub fn group_windows(windows: &[DockWindow]) -> Vec<WindowGroup> {
+    let mut groups: Vec<WindowGroup> = Vec::new();
+    for window in windows {
+        let key = program_key(window);
+        if let Some(group) = groups.iter_mut().find(|group| group.key == key) {
+            group.windows.push(window.clone());
+        } else {
+            groups.push(WindowGroup {
+                key: key.to_string(),
+                windows: vec![window.clone()],
+            });
+        }
+    }
+    groups
 }
 
 pub fn list_windows() -> Result<Vec<DockWindow>> {
@@ -59,12 +112,25 @@ fn walk(node: &Value, workspace: Option<&str>, windows: &mut Vec<DockWindow>) {
             .and_then(Value::as_str)
             .unwrap_or("Window")
             .to_string();
+        let properties = node.get("window_properties");
+        let class = properties
+            .and_then(|value| value.get("class"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let instance = properties
+            .and_then(|value| value.get("instance"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
         if !title.starts_with("i3bar for output") {
             windows.push(DockWindow {
                 con_id,
                 window_id: window_id as u32,
                 title,
                 workspace: workspace.to_string(),
+                class,
+                instance,
                 focused: node
                     .get("focused")
                     .and_then(Value::as_bool)

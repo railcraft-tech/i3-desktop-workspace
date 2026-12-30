@@ -1,4 +1,4 @@
-use crate::i3::{focus, list_windows, DockWindow};
+use crate::i3::{focus, group_windows, list_windows, DockWindow, WindowGroup};
 use crate::icons::{fallback_color, AgentIcons, IconCache};
 use crate::stack;
 use agents::{Provider, Session};
@@ -156,6 +156,12 @@ impl Display {
     }
 }
 
+#[derive(Clone, PartialEq, Eq)]
+enum StackKind {
+    Agent(Provider),
+    Windows(String),
+}
+
 struct DockApp {
     runtime: TrayRuntime,
     windows: Vec<DockWindow>,
@@ -175,7 +181,7 @@ struct DockApp {
     window_id: Option<Window>,
     bar_t: f32,
     stack_t: f32,
-    stack_provider: Option<Provider>,
+    stack_kind: Option<StackKind>,
     stack_close_at: Option<Instant>,
     window_height: f32,
     placed: Option<(f32, f32, f32)>,
@@ -204,7 +210,7 @@ impl DockApp {
             window_id: None,
             bar_t: 0.0,
             stack_t: 0.0,
-            stack_provider: None,
+            stack_kind: None,
             stack_close_at: None,
             window_height: overlay_height(),
             placed: None,
@@ -224,6 +230,17 @@ impl DockApp {
             self.windows = windows;
         }
         self.screen = self.display.screen_size();
+        if let Some(StackKind::Windows(key)) = &self.stack_kind {
+            if !self.groups().iter().any(|group| group.key == *key) {
+                self.stack_kind = None;
+                self.stack_close_at = None;
+                self.stack_t = 0.0;
+            }
+        }
+    }
+
+    fn groups(&self) -> Vec<WindowGroup> {
+        group_windows(&self.windows)
     }
 
     fn fullscreen_active(&self) -> bool {
@@ -249,51 +266,69 @@ impl DockApp {
     }
 
     fn stack_full_height(&self) -> f32 {
-        let Some(provider) = self.stack_provider else {
-            return 0.0;
-        };
-        let snapshot = self.runtime.snapshot();
-        stack::height(self.stack_sessions(&snapshot, provider).len())
+        match &self.stack_kind {
+            Some(StackKind::Agent(provider)) => {
+                let snapshot = self.runtime.snapshot();
+                stack::height(self.stack_sessions(&snapshot, *provider).len())
+            }
+            Some(StackKind::Windows(key)) => {
+                let count = self
+                    .groups()
+                    .iter()
+                    .find(|group| group.key == *key)
+                    .map(|group| group.windows.len())
+                    .unwrap_or(0);
+                stack::height(count)
+            }
+            None => 0.0,
+        }
     }
 
     fn update_stack_hover(&mut self) {
         if self.bar_t < 0.98 || !self.expanded {
             self.stack_close_at = None;
             if self.stack_t <= 0.0 {
-                self.stack_provider = None;
+                self.stack_kind = None;
             }
             return;
         }
         let window_top = self.screen.1 - self.window_height;
-        let slots = agent_slots(self.screen.0, self.window_height, 0.0);
-        let over = slots.iter().find(|(_, rect)| {
-            rect.contains(Pos2::new(self.pointer_x, self.pointer_y - window_top))
-        });
+        let pointer = Pos2::new(self.pointer_x, self.pointer_y - window_top);
+        let groups = self.groups();
+        let window_slots = window_slots(&groups, self.screen.0, self.window_height, 0.0);
+        let agent_slots = agent_slots(self.screen.0, self.window_height, 0.0);
+        let over_window = window_slots
+            .iter()
+            .find(|(_, rect)| rect.contains(pointer))
+            .map(|(key, _)| StackKind::Windows(key.clone()));
+        let over_agent = agent_slots
+            .iter()
+            .find(|(_, rect)| rect.contains(pointer))
+            .map(|(provider, _)| StackKind::Agent(*provider));
+        let over = over_window.or(over_agent);
         let stack_rect = self.stack_hit_rect();
-        let over_stack = stack_rect.is_some_and(|rect| {
-            rect.contains(Pos2::new(self.pointer_x, self.pointer_y - window_top))
-        });
-        if let Some((provider, _)) = over {
-            if self.stack_provider != Some(*provider) {
-                self.stack_provider = Some(*provider);
+        let over_stack = stack_rect.is_some_and(|rect| rect.contains(pointer));
+        if let Some(kind) = over {
+            if self.stack_kind.as_ref() != Some(&kind) {
+                self.stack_kind = Some(kind);
                 self.stack_t = 0.0;
             }
             self.stack_close_at = None;
         } else if over_stack {
             self.stack_close_at = None;
-        } else if self.stack_provider.is_some() {
+        } else if self.stack_kind.is_some() {
             let close_at = self
                 .stack_close_at
                 .get_or_insert_with(|| Instant::now() + STACK_CLOSE);
             if Instant::now() >= *close_at && self.stack_t <= 0.0 {
-                self.stack_provider = None;
+                self.stack_kind = None;
                 self.stack_close_at = None;
             }
         }
     }
 
     fn stack_target(&self) -> f32 {
-        if self.stack_provider.is_none() || !self.expanded || self.bar_t < 0.98 {
+        if self.stack_kind.is_none() || !self.expanded || self.bar_t < 0.98 {
             return 0.0;
         }
         if self
@@ -306,13 +341,29 @@ impl DockApp {
         }
     }
 
+    fn stack_icon_rect(&self) -> Option<Rect> {
+        let kind = self.stack_kind.as_ref()?;
+        match kind {
+            StackKind::Agent(provider) => agent_slots(self.screen.0, self.window_height, 0.0)
+                .iter()
+                .find(|(slot, _)| slot == provider)
+                .map(|(_, rect)| *rect),
+            StackKind::Windows(key) => {
+                let groups = self.groups();
+                window_slots(&groups, self.screen.0, self.window_height, 0.0)
+                    .into_iter()
+                    .find(|(slot, _)| slot == key)
+                    .map(|(_, rect)| rect)
+            }
+        }
+    }
+
     fn stack_hit_rect(&self) -> Option<Rect> {
-        let provider = self.stack_provider?;
+        self.stack_kind.as_ref()?;
         if self.stack_t <= 0.0 {
             return None;
         }
-        let slots = agent_slots(self.screen.0, self.window_height, 0.0);
-        let icon = slots.iter().find(|(slot, _)| *slot == provider)?.1;
+        let icon = self.stack_icon_rect()?;
         let full = self.stack_full_height();
         let visible = full * ease_out(self.stack_t);
         let bar_top = self.window_height - self.bar_height();
@@ -423,7 +474,7 @@ impl eframe::App for DockApp {
         self.bar_t = approach(self.bar_t, bar_target, dt, BAR_ANIM);
         self.stack_t = approach(self.stack_t, self.stack_target(), dt, STACK_ANIM);
         if self.stack_t <= 0.0 && self.stack_target() <= 0.0 {
-            self.stack_provider = None;
+            self.stack_kind = None;
             self.stack_close_at = None;
         }
         if self.runtime.is_open() {
@@ -497,29 +548,21 @@ impl eframe::App for DockApp {
             egui::StrokeKind::Inside,
         );
 
-        let windows = self.windows.clone();
-        let agent_span = 3.0 * (ICON + 14.0);
-        let available = (rect.width() - agent_span - ICON_INSET_X * 2.0 - 16.0).max(ICON);
-        let step = if windows.is_empty() {
-            ICON + 14.0
-        } else {
-            ((available / windows.len() as f32).min(ICON + 14.0)).max(36.0)
-        };
-        let mut x = rect.left() + ICON_INSET_X;
+        let groups = self.groups();
+        let slots = window_slots(&groups, self.screen.0, window.height(), slide);
+        let step = window_step(groups.len(), rect.width());
         let y = rect.top() + 16.0 + ICON / 2.0;
-        for window_info in windows {
+        for (group, (_, slot)) in groups.iter().zip(slots.iter()) {
+            let representative = group.representative();
             let hovered = ui
                 .input(|input| input.pointer.hover_pos())
-                .map(|pos| (pos.x - (x + ICON / 2.0)).abs() < 28.0)
+                .map(|pos| (pos.x - slot.center().x).abs() < 28.0)
                 .unwrap_or(false);
             let size = if hovered { ICON + 8.0 } else { ICON.min(step) };
-            let icon_rect = Rect::from_center_size(Pos2::new(x + size / 2.0, y), Vec2::splat(size));
-            let response = ui.interact(
-                icon_rect,
-                ui.scope_id().with(window_info.con_id),
-                Sense::click(),
-            );
-            if let Some(texture) = self.icons.texture(ui.ctx(), window_info.window_id) {
+            let icon_rect =
+                Rect::from_center_size(Pos2::new(slot.center().x, y), Vec2::splat(size));
+            let response = ui.interact(icon_rect, ui.scope_id().with(&group.key), Sense::click());
+            if let Some(texture) = self.icons.texture(ui.ctx(), representative.window_id) {
                 ui.painter().image(
                     texture.id(),
                     icon_rect,
@@ -528,42 +571,64 @@ impl eframe::App for DockApp {
                 );
             } else {
                 ui.painter()
-                    .rect_filled(icon_rect, 12.0, fallback_color(&window_info.title));
+                    .rect_filled(icon_rect, 12.0, fallback_color(group.label()));
                 ui.painter().text(
                     icon_rect.center(),
                     egui::Align2::CENTER_CENTER,
-                    window_info.title.chars().next().unwrap_or('?').to_string(),
+                    group.label().chars().next().unwrap_or('?').to_string(),
                     egui::FontId::proportional(20.0),
+                    Color32::WHITE,
+                );
+            }
+            if group.windows.len() > 1 {
+                let badge = Rect::from_center_size(
+                    Pos2::new(icon_rect.right() - 4.0, icon_rect.top() + 6.0),
+                    Vec2::splat(16.0),
+                );
+                ui.painter()
+                    .circle_filled(badge.center(), 8.0, Color32::from_rgb(48, 56, 68));
+                ui.painter().text(
+                    badge.center(),
+                    egui::Align2::CENTER_CENTER,
+                    group.windows.len().to_string(),
+                    egui::FontId::proportional(10.0),
                     Color32::WHITE,
                 );
             }
             ui.painter().text(
                 Pos2::new(icon_rect.center().x, rect.bottom() - 14.0),
                 egui::Align2::CENTER_CENTER,
-                &window_info.workspace,
+                &representative.workspace,
                 egui::FontId::proportional(11.0),
-                if window_info.focused {
+                if group.focused() {
                     Color32::from_rgb(140, 220, 200)
                 } else {
                     Color32::from_gray(200)
                 },
             );
-            response.clone().on_hover_text(i18n::trf(
-                "{title} · workspace {workspace}",
-                &[
-                    ("title", display_title(&window_info.title).as_str()),
-                    ("workspace", window_info.workspace.as_str()),
-                ],
-            ));
-            if response.clicked() {
-                let _ = focus(window_info.con_id);
+            let stack_open =
+                self.stack_kind.as_ref() == Some(&StackKind::Windows(group.key.clone()));
+            if !stack_open {
+                if group.windows.len() == 1 {
+                    response.clone().on_hover_text(i18n::trf(
+                        "{title} · workspace {workspace}",
+                        &[
+                            ("title", display_title(&representative.title).as_str()),
+                            ("workspace", representative.workspace.as_str()),
+                        ],
+                    ));
+                } else {
+                    response.clone().on_hover_text(group.label());
+                }
             }
-            x += step;
+            if response.clicked() {
+                let _ = focus(representative.con_id);
+            }
         }
 
         let snapshot = self.runtime.snapshot();
-        let slots = agent_slots(self.screen.0, window.height(), slide);
-        for (provider, icon_rect) in slots {
+        let agent_slots = agent_slots(self.screen.0, window.height(), slide);
+        for (provider, icon_rect) in agent_slots {
             let response = ui.interact(
                 icon_rect,
                 ui.scope_id().with(provider.label()),
@@ -578,7 +643,7 @@ impl eframe::App for DockApp {
                     .iter()
                     .any(|session| session.provider == provider && session.state.is_active()),
             );
-            if self.stack_provider != Some(provider) {
+            if self.stack_kind.as_ref() != Some(&StackKind::Agent(provider)) {
                 response.clone().on_hover_text(agent_label(provider));
             }
             if response.clicked() {
@@ -586,17 +651,23 @@ impl eframe::App for DockApp {
             }
         }
 
-        if let Some(provider) = self.stack_provider {
+        if let Some(kind) = self.stack_kind.clone() {
             if self.stack_t > 0.001 {
-                let sessions = self.stack_sessions(&snapshot, provider);
-                let full = stack::height(sessions.len());
-                let icon = slots
-                    .iter()
-                    .find(|(slot, _)| *slot == provider)
-                    .map(|(_, rect)| *rect)
-                    .unwrap_or(Rect::NOTHING);
                 ui.set_clip_rect(window);
                 let bar_top = window.bottom() - SHOWN_HEIGHT;
+                let full = self.stack_full_height();
+                let icon = match &kind {
+                    StackKind::Agent(provider) => agent_slots
+                        .iter()
+                        .find(|(slot, _)| slot == provider)
+                        .map(|(_, rect)| *rect)
+                        .unwrap_or(Rect::NOTHING),
+                    StackKind::Windows(key) => slots
+                        .iter()
+                        .find(|(slot, _)| slot == key)
+                        .map(|(_, rect)| *rect)
+                        .unwrap_or(Rect::NOTHING),
+                };
                 let panel = stack::panel_rect(self.screen.0, icon.center().x, bar_top, full);
                 let visible = full * ease_out(self.stack_t);
                 let clip = Rect::from_min_max(
@@ -604,17 +675,41 @@ impl eframe::App for DockApp {
                     Pos2::new(panel.right(), bar_top),
                 );
                 let slide = (1.0 - ease_out(self.stack_t)) * 16.0;
-                if stack::draw(
-                    ui,
-                    clip,
-                    panel,
-                    slide,
-                    provider,
-                    &sessions,
-                    self.agents.texture(provider),
-                    icon.center().x,
-                ) {
-                    self.runtime.open_panel(Some(provider));
+                match kind {
+                    StackKind::Agent(provider) => {
+                        let sessions = self.stack_sessions(&snapshot, provider);
+                        if stack::draw(
+                            ui,
+                            clip,
+                            panel,
+                            slide,
+                            provider,
+                            &sessions,
+                            self.agents.texture(provider),
+                            icon.center().x,
+                        ) {
+                            self.runtime.open_panel(Some(provider));
+                        }
+                    }
+                    StackKind::Windows(key) => {
+                        if let Some(group) = groups.iter().find(|group| group.key == key) {
+                            let representative = group.representative();
+                            let icon_texture =
+                                self.icons.texture(ui.ctx(), representative.window_id);
+                            if let Some(con_id) = stack::draw_windows(
+                                ui,
+                                clip,
+                                panel,
+                                slide,
+                                group.label(),
+                                &group.windows,
+                                icon_texture.as_ref(),
+                                icon.center().x,
+                            ) {
+                                let _ = focus(con_id);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -623,6 +718,41 @@ impl eframe::App for DockApp {
 
 fn overlay_height() -> f32 {
     SHOWN_HEIGHT + stack::max_height()
+}
+
+fn window_step(group_count: usize, bar_width: f32) -> f32 {
+    let agent_span = 3.0 * (ICON + 14.0);
+    let available = (bar_width - agent_span - ICON_INSET_X * 2.0 - 16.0).max(ICON);
+    if group_count == 0 {
+        ICON + 14.0
+    } else {
+        ((available / group_count as f32).min(ICON + 14.0)).max(36.0)
+    }
+}
+
+fn window_slots(
+    groups: &[WindowGroup],
+    screen_width: f32,
+    window_height: f32,
+    slide: f32,
+) -> Vec<(String, Rect)> {
+    let bar_area = Rect::from_min_max(
+        Pos2::new(0.0, window_height - SHOWN_HEIGHT + slide),
+        Pos2::new(screen_width, window_height + slide),
+    );
+    let rect = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
+    let step = window_step(groups.len(), rect.width());
+    let y = rect.top() + 16.0 + ICON / 2.0;
+    let mut x = rect.left() + ICON_INSET_X;
+    let mut slots = Vec::with_capacity(groups.len());
+    for group in groups {
+        slots.push((
+            group.key.clone(),
+            Rect::from_center_size(Pos2::new(x + ICON / 2.0, y), Vec2::splat(ICON)),
+        ));
+        x += step;
+    }
+    slots
 }
 
 fn agent_slots(screen_width: f32, window_height: f32, slide: f32) -> [(Provider, Rect); 3] {

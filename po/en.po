@@ -204,3 +204,6 @@ msgstr "unknown"
 
 msgid "No conversations"
 msgstr "No conversations"
+
+msgid "No windows"
+msgstr "No windows"

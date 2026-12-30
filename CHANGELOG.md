@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file.
 - Agents window: scalable session table, last-activity column, minimum size, Schedule prompt dialog, and sleep-after-finish with cancel.
 - The dock slides up when the pointer reaches the bottom edge. Hovering Claude, Codex, or Grok slides that agent's conversation list up above the icon.
 - `README.md` describes the three programs, the build, and the i3 setup.
+- The dock groups open windows by program. Hovering a program icon slides that program's window list up above the icon, in the same way as the agent conversation lists.
 
 ### Changed
 

@@ -1,3 +1,4 @@
+use crate::i3::DockWindow;
 use agents::{Provider, Session};
 use egui::{Color32, Pos2, Rect, Sense, Ui, Vec2};
 
@@ -9,8 +10,8 @@ pub const CARET: f32 = 8.0;
 pub const MAX_ROWS: usize = 8;
 pub const MARGIN: f32 = 12.0;
 
-pub fn height(session_count: usize) -> f32 {
-    let rows = session_count.clamp(1, MAX_ROWS) as f32;
+pub fn height(row_count: usize) -> f32 {
+    let rows = row_count.clamp(1, MAX_ROWS) as f32;
     PAD + HEADER + rows * ROW + PAD + CARET
 }
 
@@ -38,6 +39,145 @@ pub fn draw(
     icon: &egui::TextureHandle,
     caret_x: f32,
 ) -> bool {
+    let mut opened = false;
+    draw_list(
+        ui,
+        clip,
+        panel,
+        slide,
+        caret_x,
+        Some(icon),
+        provider.label(),
+        Color32::from_rgb(80, 90, 110),
+        sessions.is_empty(),
+        i18n::tr("No conversations"),
+        |ui| {
+            for session in sessions {
+                let (rect, response) =
+                    ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW), Sense::click());
+                if response.hovered() {
+                    ui.painter().rect_filled(
+                        rect,
+                        8.0,
+                        Color32::from_rgba_unmultiplied(255, 255, 255, 28),
+                    );
+                }
+                ui.painter().circle_filled(
+                    Pos2::new(rect.left() + 12.0, rect.center().y),
+                    3.5,
+                    state_color(session.state),
+                );
+                let state = i18n::tr(session.state.label());
+                let state_width = 64.0;
+                ui.painter().text(
+                    Pos2::new(rect.right() - 8.0, rect.center().y),
+                    egui::Align2::RIGHT_CENTER,
+                    &state,
+                    egui::FontId::proportional(12.0),
+                    Color32::from_gray(176),
+                );
+                let title = display_session_title(&session.title);
+                ui.painter().text(
+                    Pos2::new(rect.left() + 24.0, rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    elide(&title, rect.width() - state_width - 40.0),
+                    egui::FontId::proportional(13.0),
+                    Color32::from_rgb(232, 234, 238),
+                );
+                if response.clicked() {
+                    opened = true;
+                }
+            }
+        },
+    );
+    opened
+}
+
+pub fn draw_windows(
+    ui: &mut Ui,
+    clip: Rect,
+    panel: Rect,
+    slide: f32,
+    label: &str,
+    windows: &[DockWindow],
+    icon: Option<&egui::TextureHandle>,
+    caret_x: f32,
+) -> Option<u64> {
+    let mut focused = None;
+    let fallback = crate::icons::fallback_color(label);
+    draw_list(
+        ui,
+        clip,
+        panel,
+        slide,
+        caret_x,
+        icon,
+        label,
+        fallback,
+        windows.is_empty(),
+        i18n::tr("No windows"),
+        |ui| {
+            for window in windows {
+                let (rect, response) =
+                    ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW), Sense::click());
+                if response.hovered() {
+                    ui.painter().rect_filled(
+                        rect,
+                        8.0,
+                        Color32::from_rgba_unmultiplied(255, 255, 255, 28),
+                    );
+                }
+                ui.painter().circle_filled(
+                    Pos2::new(rect.left() + 12.0, rect.center().y),
+                    3.5,
+                    if window.focused {
+                        Color32::from_rgb(90, 220, 120)
+                    } else {
+                        Color32::from_gray(140)
+                    },
+                );
+                let workspace_width = 36.0;
+                ui.painter().text(
+                    Pos2::new(rect.right() - 8.0, rect.center().y),
+                    egui::Align2::RIGHT_CENTER,
+                    &window.workspace,
+                    egui::FontId::proportional(12.0),
+                    if window.focused {
+                        Color32::from_rgb(140, 220, 200)
+                    } else {
+                        Color32::from_gray(176)
+                    },
+                );
+                let title = display_window_title(&window.title);
+                ui.painter().text(
+                    Pos2::new(rect.left() + 24.0, rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    elide(&title, rect.width() - workspace_width - 40.0),
+                    egui::FontId::proportional(13.0),
+                    Color32::from_rgb(232, 234, 238),
+                );
+                if response.clicked() {
+                    focused = Some(window.con_id);
+                }
+            }
+        },
+    );
+    focused
+}
+
+fn draw_list(
+    ui: &mut Ui,
+    clip: Rect,
+    panel: Rect,
+    slide: f32,
+    caret_x: f32,
+    icon: Option<&egui::TextureHandle>,
+    title: &str,
+    fallback: Color32,
+    empty: bool,
+    empty_text: String,
+    rows: impl FnOnce(&mut Ui),
+) {
     let panel = panel.translate(Vec2::new(0.0, slide));
     let mut stack = ui.new_child(
         egui::UiBuilder::new()
@@ -74,16 +214,27 @@ pub fn draw(
         Pos2::new(header.left() + 12.0, header.center().y),
         Vec2::splat(18.0),
     );
-    stack.painter().image(
-        icon.id(),
-        icon_rect,
-        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-        Color32::WHITE,
-    );
+    if let Some(icon) = icon {
+        stack.painter().image(
+            icon.id(),
+            icon_rect,
+            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+            Color32::WHITE,
+        );
+    } else {
+        stack.painter().rect_filled(icon_rect, 5.0, fallback);
+        stack.painter().text(
+            icon_rect.center(),
+            egui::Align2::CENTER_CENTER,
+            title.chars().next().unwrap_or('?').to_string(),
+            egui::FontId::proportional(12.0),
+            Color32::WHITE,
+        );
+    }
     stack.painter().text(
         Pos2::new(icon_rect.right() + 8.0, header.center().y),
         egui::Align2::LEFT_CENTER,
-        provider.label(),
+        title,
         egui::FontId::proportional(15.0),
         Color32::from_rgb(236, 238, 242),
     );
@@ -99,16 +250,15 @@ pub fn draw(
     );
     list_ui.set_clip_rect(list.intersect(clip));
 
-    let mut opened = false;
-    if sessions.is_empty() {
+    if empty {
         list_ui.painter().text(
             list.left_center() + Vec2::new(8.0, 0.0),
             egui::Align2::LEFT_CENTER,
-            i18n::tr("No conversations"),
+            empty_text,
             egui::FontId::proportional(13.0),
             Color32::from_gray(180),
         );
-        return false;
+        return;
     }
 
     egui::ScrollArea::vertical()
@@ -116,45 +266,8 @@ pub fn draw(
         .max_height(list.height())
         .show(&mut list_ui, |ui| {
             ui.set_min_width(list.width());
-            for session in sessions {
-                let (rect, response) =
-                    ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW), Sense::click());
-                if response.hovered() {
-                    ui.painter().rect_filled(
-                        rect,
-                        8.0,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, 28),
-                    );
-                }
-                let dot = state_color(session.state);
-                ui.painter().circle_filled(
-                    Pos2::new(rect.left() + 12.0, rect.center().y),
-                    3.5,
-                    dot,
-                );
-                let state = i18n::tr(session.state.label());
-                let state_width = 64.0;
-                ui.painter().text(
-                    Pos2::new(rect.right() - 8.0, rect.center().y),
-                    egui::Align2::RIGHT_CENTER,
-                    &state,
-                    egui::FontId::proportional(12.0),
-                    Color32::from_gray(176),
-                );
-                let title = display_title(&session.title);
-                ui.painter().text(
-                    Pos2::new(rect.left() + 24.0, rect.center().y),
-                    egui::Align2::LEFT_CENTER,
-                    elide(&title, rect.width() - state_width - 40.0),
-                    egui::FontId::proportional(13.0),
-                    Color32::from_rgb(232, 234, 238),
-                );
-                if response.clicked() {
-                    opened = true;
-                }
-            }
+            rows(ui);
         });
-    opened
 }
 
 fn state_color(state: agents::SessionState) -> Color32 {
@@ -166,10 +279,18 @@ fn state_color(state: agents::SessionState) -> Color32 {
     }
 }
 
-fn display_title(title: &str) -> String {
+fn display_session_title(title: &str) -> String {
     match title {
         "Claude conversation" | "Codex conversation" | "Grok conversation" => i18n::tr(title),
         _ => title.to_string(),
+    }
+}
+
+fn display_window_title(title: &str) -> String {
+    if title == "Window" {
+        i18n::tr(title)
+    } else {
+        title.to_string()
     }
 }
 
