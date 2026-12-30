@@ -1,0 +1,57 @@
+name: Arch package
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install build tools
+        run: |
+          pacman -Syu --noconfirm --needed \
+            cargo \
+            gettext \
+            git \
+            libglvnd \
+            libx11 \
+            libxcb \
+            libxcursor \
+            libxi \
+            libxkbcommon \
+            libxkbcommon-x11 \
+            libxrandr \
+            libxrender \
+            pkgconf \
+            rust \
+            sudo \
+            wayland
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build package
+        run: |
+          useradd -m builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          sudo -u builder packaging/build-arch-package.sh "$GITHUB_WORKSPACE/packaging/work"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-workspace-arch
+          path: |
+            packaging/work/out/*.pkg.tar.*
+            packaging/work/out/.SRCINFO
+          include-hidden-files: true
+          if-no-files-found: error

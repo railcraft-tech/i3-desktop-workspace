@@ -1,0 +1,17 @@
+[package]
+name = "tray"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agents.workspace = true
+i18n.workspace = true
+schedule.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+x11rb.workspace = true

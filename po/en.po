@@ -1,0 +1,206 @@
+# English translations for ui-workspace.
+# Copyright (C) 2026
+# This file is distributed under the same license as the ui-workspace package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ui-workspace 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
+"PO-Revision-Date: 2026-12-30 13:50+0100\n"
+"Last-Translator: \n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Agents"
+msgstr "Agents"
+
+msgid "All"
+msgstr "All"
+
+msgid "Limits"
+msgstr "Limits"
+
+msgid "Prompt"
+msgstr "Prompt"
+
+msgid "Time"
+msgstr "Time"
+
+msgid "Schedule prompt"
+msgstr "Schedule prompt"
+
+msgid "After limit refresh"
+msgstr "After limit refresh"
+
+msgid "Sleep at"
+msgstr "Sleep at"
+
+msgid "Schedule sleep"
+msgstr "Schedule sleep"
+
+msgid "Sleep scheduled"
+msgstr "Sleep scheduled"
+
+msgid "Invalid sleep time"
+msgstr "Invalid sleep time"
+
+msgid "Sleep when selected finish"
+msgstr "Sleep when selected finish"
+
+msgid "Select a conversation"
+msgstr "Select a conversation"
+
+msgid "Sleep after finish scheduled"
+msgstr "Sleep after finish scheduled"
+
+msgid "Scheduled"
+msgstr "Scheduled"
+
+msgid "Select at least one conversation"
+msgstr "Select at least one conversation"
+
+msgid "Enter a prompt"
+msgstr "Enter a prompt"
+
+msgid "Prompt after limit refresh scheduled"
+msgstr "Prompt after limit refresh scheduled"
+
+msgid "Invalid time"
+msgstr "Invalid time"
+
+msgid "Prompt scheduled"
+msgstr "Prompt scheduled"
+
+msgid "Close"
+msgstr "Close"
+
+msgid "no data"
+msgstr "no data"
+
+msgid "reset unknown"
+msgstr "reset unknown"
+
+msgid "working"
+msgstr "working"
+
+msgid "waiting"
+msgstr "waiting"
+
+msgid "idle"
+msgstr "idle"
+
+msgid "saved"
+msgstr "saved"
+
+msgid "pending"
+msgstr "pending"
+
+msgid "done"
+msgstr "done"
+
+msgid "skipped"
+msgstr "skipped"
+
+msgid "failed"
+msgstr "failed"
+
+msgid "prompt {provider} at {time}"
+msgstr "prompt {provider} at {time}"
+
+msgid "prompt {provider} after limit"
+msgstr "prompt {provider} after limit"
+
+msgid "sleep at {time}"
+msgstr "sleep at {time}"
+
+msgid "sleep after agent"
+msgstr "sleep after agent"
+
+msgid "5 hours"
+msgstr "5 hours"
+
+msgid "week"
+msgstr "week"
+
+msgid "weekly"
+msgstr "weekly"
+
+msgid "limit"
+msgstr "limit"
+
+msgid "Plan {plan}"
+msgstr "Plan {plan}"
+
+msgid "No local Claude limit reading"
+msgstr "No local Claude limit reading"
+
+msgid "Cannot read Claude limit"
+msgstr "Cannot read Claude limit"
+
+msgid "Read from Claude local cache"
+msgstr "Read from Claude local cache"
+
+msgid "No saved Claude limit"
+msgstr "No saved Claude limit"
+
+msgid "Read from the last local Codex session"
+msgstr "Read from the last local Codex session"
+
+msgid "No local Codex limit reading"
+msgstr "No local Codex limit reading"
+
+msgid "Claude conversation"
+msgstr "Claude conversation"
+
+msgid "Codex conversation"
+msgstr "Codex conversation"
+
+msgid "Grok conversation"
+msgstr "Grok conversation"
+
+msgid "Window"
+msgstr "Window"
+
+msgid "{title} · workspace {workspace}"
+msgstr "{title} · workspace {workspace}"
+
+msgid "Sleep time has already passed"
+msgstr "Sleep time has already passed"
+
+msgid "Conversation {id} not found"
+msgstr "Conversation {id} not found"
+
+msgid "prompt is empty"
+msgstr "prompt is empty"
+
+msgid "At a time"
+msgstr "At a time"
+
+msgid "Schedule"
+msgstr "Schedule"
+
+msgid "Cancel"
+msgstr "Cancel"
+
+msgid "Sleep the computer when these conversations finish"
+msgstr "Sleep the computer when these conversations finish"
+
+msgid "Cancel computer sleep"
+msgstr "Cancel computer sleep"
+
+msgid "Computer sleep cancelled"
+msgstr "Computer sleep cancelled"
+
+msgid "Sleep cancelled"
+msgstr "Sleep cancelled"
+
+msgid "unknown"
+msgstr "unknown"
+
+msgid "No conversations"
+msgstr "No conversations"

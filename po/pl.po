@@ -1,0 +1,206 @@
+# Polish translations for ui-workspace.
+# Copyright (C) 2026
+# This file is distributed under the same license as the ui-workspace package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ui-workspace 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
+"PO-Revision-Date: 2026-12-30 13:50+0100\n"
+"Last-Translator: \n"
+"Language-Team: Polish\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Agents"
+msgstr "Agenci"
+
+msgid "All"
+msgstr "Wszystkie"
+
+msgid "Limits"
+msgstr "Limity"
+
+msgid "Prompt"
+msgstr "Prompt"
+
+msgid "Time"
+msgstr "Godzina"
+
+msgid "Schedule prompt"
+msgstr "Zaplanuj prompt"
+
+msgid "After limit refresh"
+msgstr "Po odnowieniu limitu"
+
+msgid "Sleep at"
+msgstr "Uśpij o"
+
+msgid "Schedule sleep"
+msgstr "Zaplanuj uśpienie"
+
+msgid "Sleep scheduled"
+msgstr "Uśpienie zapisane"
+
+msgid "Invalid sleep time"
+msgstr "Niepoprawna godzina uśpienia"
+
+msgid "Sleep when selected finish"
+msgstr "Uśpij po zakończeniu zaznaczonych"
+
+msgid "Select a conversation"
+msgstr "Zaznacz rozmowę"
+
+msgid "Sleep after finish scheduled"
+msgstr "Uśpienie po zakończeniu zapisane"
+
+msgid "Scheduled"
+msgstr "Zaplanowane"
+
+msgid "Select at least one conversation"
+msgstr "Zaznacz co najmniej jedną rozmowę"
+
+msgid "Enter a prompt"
+msgstr "Wpisz prompt"
+
+msgid "Prompt after limit refresh scheduled"
+msgstr "Prompt po odnowieniu limitu zapisany"
+
+msgid "Invalid time"
+msgstr "Niepoprawna godzina"
+
+msgid "Prompt scheduled"
+msgstr "Prompt zapisany"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "no data"
+msgstr "brak danych"
+
+msgid "reset unknown"
+msgstr "reset nieznany"
+
+msgid "working"
+msgstr "pracuje"
+
+msgid "waiting"
+msgstr "czeka"
+
+msgid "idle"
+msgstr "bezczynna"
+
+msgid "saved"
+msgstr "zapisana"
+
+msgid "pending"
+msgstr "czeka"
+
+msgid "done"
+msgstr "wykonane"
+
+msgid "skipped"
+msgstr "pominięte"
+
+msgid "failed"
+msgstr "błąd"
+
+msgid "prompt {provider} at {time}"
+msgstr "prompt {provider} o {time}"
+
+msgid "prompt {provider} after limit"
+msgstr "prompt {provider} po limicie"
+
+msgid "sleep at {time}"
+msgstr "uśpienie o {time}"
+
+msgid "sleep after agent"
+msgstr "uśpienie po agencie"
+
+msgid "5 hours"
+msgstr "5 godzin"
+
+msgid "week"
+msgstr "tydzień"
+
+msgid "weekly"
+msgstr "tydzień"
+
+msgid "limit"
+msgstr "limit"
+
+msgid "Plan {plan}"
+msgstr "Plan {plan}"
+
+msgid "No local Claude limit reading"
+msgstr "Brak lokalnego odczytu limitu Claude"
+
+msgid "Cannot read Claude limit"
+msgstr "Nie można odczytać limitu Claude"
+
+msgid "Read from Claude local cache"
+msgstr "Odczyt z lokalnej pamięci Claude"
+
+msgid "No saved Claude limit"
+msgstr "Brak zapisanego limitu Claude"
+
+msgid "Read from the last local Codex session"
+msgstr "Odczyt z ostatniej lokalnej sesji Codex"
+
+msgid "No local Codex limit reading"
+msgstr "Brak lokalnego odczytu limitu Codex"
+
+msgid "Claude conversation"
+msgstr "Rozmowa Claude"
+
+msgid "Codex conversation"
+msgstr "Rozmowa Codex"
+
+msgid "Grok conversation"
+msgstr "Rozmowa Grok"
+
+msgid "Window"
+msgstr "Okno"
+
+msgid "{title} · workspace {workspace}"
+msgstr "{title} · pulpit {workspace}"
+
+msgid "Sleep time has already passed"
+msgstr "Godzina uśpienia już minęła"
+
+msgid "Conversation {id} not found"
+msgstr "Nie znaleziono rozmowy {id}"
+
+msgid "prompt is empty"
+msgstr "prompt jest pusty"
+
+msgid "At a time"
+msgstr "Godzinowo"
+
+msgid "Schedule"
+msgstr "Zaplanuj"
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "Sleep the computer when these conversations finish"
+msgstr "Uśpij komputer po zakończeniu tych rozmów"
+
+msgid "Cancel computer sleep"
+msgstr "Anuluj uśpienie komputera"
+
+msgid "Computer sleep cancelled"
+msgstr "Uśpienie komputera anulowane"
+
+msgid "Sleep cancelled"
+msgstr "Uśpienie anulowane"
+
+msgid "unknown"
+msgstr "nieznana"
+
+msgid "No conversations"
+msgstr "Brak rozmów"

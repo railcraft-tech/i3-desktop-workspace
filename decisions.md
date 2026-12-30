@@ -1,0 +1,66 @@
+# Decisions
+
+## Workspace
+
+The repository is one Cargo workspace. Each program is a binary crate. Shared behavior lives in library crates so the dock, the tray, and the status bar do not copy session, limit, or translation code.
+
+| Crate | Role |
+| --- | --- |
+| `agents` | Read Claude, Codex, and Grok sessions and limit windows; deliver prompts |
+| `schedule` | Persist and run delayed prompts and sleep-after-finish |
+| `tray` | Agent panel, XEmbed tray icon, scheduler runtime |
+| `i18n` | GNU Gettext lookup for the graphical programs |
+| `status` | System collectors, agent status context, Rhai rendering |
+| `dock` | Binary `i3-dock` |
+| `ai-tray-agents` | Binary `ai-tray-agents` |
+| `i3-status-aibar` | Binary `i3-status-aibar` |
+
+Program names are `i3-dock`, `ai-tray-agents`, and `i3-status-aibar`.
+
+## Graphical programs
+
+`i3-dock` is an auto-hiding bottom overlay for i3 windows. It also shows Claude, Codex, and Grok icons and reuses the tray runtime from crate `tray`. Those icons are transparent PNGs in `crates/dock/assets`, rasterized from the official marks: the Claude spark, the OpenAI blossom, and the Grok logomark. Codex uses the white blossom because the dock bar is dark.
+
+The dock window keeps a fixed size and position, tall enough for the bar and the tallest conversation list. The bar slides up inside that window over about 220 ms when the pointer reaches the bottom edge, and slides back after the pointer leaves. Hovering an agent icon slides a conversation list up above that icon, in the manner of the macOS Downloads stack: a rounded panel, the newest conversations first, and a caret pointing at the icon. The list stays open while the pointer is on the icon or the list. A click on the icon or on a conversation opens the Agents window filtered to that provider. The X11 input shape covers the bar and the open list, so the transparent area beside the list still passes clicks through. The window itself does not move or resize while the list opens, which keeps the desktop around the bar still.
+
+`ai-tray-agents` is the standalone tray entry and Agents window. The XEmbed icon stays unmapped until the tray embeds it, uses override-redirect so i3 does not tile it, and docks again when i3bar recreates the tray. The panel is a compact table. Prompt scheduling and sleep-after-finish open from buttons, not from a permanent form under the list.
+
+Both graphical programs use eframe/egui with the glow backend on X11. User-visible strings go through GNU Gettext. Default languages are English, Polish, and German.
+
+## Install and packaging
+
+`make install` writes to `~/.local` unless `PREFIX` is set. Package builds pass `PREFIX=/usr` and `DESTDIR`.
+
+CI builds and tests the workspace with `--locked`. The Arch package is built from `PKGBUILD`. AUR updates go over SSH. There is no AUR HTTP API key upload. The PKGBUILD URL stays a placeholder until a real GitHub repository exists.
+
+## Status bar
+
+The current i3 bar runs `status_command` under i3bar. `i3status` auto-detects the i3bar JSON protocol there and colors blocks with `#00FF00`, `#FFFF00`, and `#FF0000`. `i3-status-aibar` does the same when stdout is not a terminal. A terminal `--once` run still prints one plain line.
+
+The default line keeps the current modules and order:
+
+`ipv6`, `wireless _first_`, `ethernet _first_`, `battery all`, `disk /` available space, 1-minute load, memory used, memory available, local time.
+
+Memory used follows the i3status 2.15 classical method: `MemTotal - MemFree - Buffers - Cached`. Memory available is `MemAvailable`. Sizes use IEC GiB with one decimal, matching the live i3status output.
+
+Agent blocks come first. Claude and Codex show the 5-hour and week windows. Grok shows the week window. The default text is `Claude 5h(30%), 1w(10%)`, then the count of Running or Waiting sessions. Reset times stay available to scripts as `window.reset` and are left out of the default line. Each percentage is green below 70%, orange from 70%, and red from 90%. Those colors use Pango markup so the rest of the block stays the bar's normal text color.
+
+Agent data is loaded in crate `agents`. Limit and session reads, including `grok usage --json`, run in a background thread every 30 seconds so the 5-second bar tick stays cheap. The first bar line can appear before that snapshot arrives.
+
+i3 starts `status_command` with a short `PATH` that often omits `~/.local/bin`. Crate `agents` therefore resolves `claude`, `codex`, and `grok` from `PATH` and then from `~/.local/bin`, `~/.grok/bin`, and `~/.cargo/bin`.
+
+## Rhai customization
+
+Rendering and templating are a Rhai script, not a second config language. `render(ctx)` returns a string, a block map, or an array of those. A block map can set `text` or `full_text`, plus optional `color`, `name`, and `markup`. Plain output joins block texts with ` | ` and strips Pango tags.
+
+`ctx` exposes `agents`, `ipv6`, `wireless`, `ethernet`, `battery`, `disk`, `load`, `memory`, `memory_used`, `memory_available`, `time`, `ipv6_ok`, `wireless_ok`, `ethernet_ok`, `load_value`, and `memory_available_gib`. Each agent has `name`, `active`, `detail`, and `windows` with `name`, `used`, `used_text`, and `reset`.
+
+The default script colors IPv6, wireless, and ethernet green or red, colors load red above 5, and colors memory yellow below 1 GiB available, matching `/etc/i3status.conf` and i3status defaults. Agent percentages use green, orange, and red as described above.
+
+`template(text, map)` replaces `{key}` placeholders.
+
+The binary uses the built-in default script unless `--script PATH` is given or `~/.config/i3-status-aibar/status.rhai` exists. The installed example is `share/i3-status-aibar/status.rhai`. The status bar keeps the English i3status phrases (`no IPv6`, `W: down`, `No battery`) so the default line stays the same as the current bar. Gettext stays with the graphical programs.
+
+## Documentation
+
+User-facing project history goes in `CHANGELOG.md`. Lasting design choices go in this file. Both are updated with the code, including earlier work that landed before these files existed.

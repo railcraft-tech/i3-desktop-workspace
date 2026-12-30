@@ -1,0 +1,206 @@
+# German translations for ui-workspace.
+# Copyright (C) 2026
+# This file is distributed under the same license as the ui-workspace package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ui-workspace 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
+"PO-Revision-Date: 2026-12-30 13:50+0100\n"
+"Last-Translator: \n"
+"Language-Team: German\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Agents"
+msgstr "Agenten"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Limits"
+msgstr "Limits"
+
+msgid "Prompt"
+msgstr "Prompt"
+
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgid "Schedule prompt"
+msgstr "Prompt planen"
+
+msgid "After limit refresh"
+msgstr "Nach Limit-Erneuerung"
+
+msgid "Sleep at"
+msgstr "Ruhezustand um"
+
+msgid "Schedule sleep"
+msgstr "Ruhezustand planen"
+
+msgid "Sleep scheduled"
+msgstr "Ruhezustand gespeichert"
+
+msgid "Invalid sleep time"
+msgstr "Ungültige Uhrzeit für den Ruhezustand"
+
+msgid "Sleep when selected finish"
+msgstr "Ruhezustand nach Ende der Auswahl"
+
+msgid "Select a conversation"
+msgstr "Unterhaltung auswählen"
+
+msgid "Sleep after finish scheduled"
+msgstr "Ruhezustand nach Ende gespeichert"
+
+msgid "Scheduled"
+msgstr "Geplant"
+
+msgid "Select at least one conversation"
+msgstr "Mindestens eine Unterhaltung auswählen"
+
+msgid "Enter a prompt"
+msgstr "Prompt eingeben"
+
+msgid "Prompt after limit refresh scheduled"
+msgstr "Prompt nach Limit-Erneuerung gespeichert"
+
+msgid "Invalid time"
+msgstr "Ungültige Uhrzeit"
+
+msgid "Prompt scheduled"
+msgstr "Prompt gespeichert"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "no data"
+msgstr "keine Daten"
+
+msgid "reset unknown"
+msgstr "Reset unbekannt"
+
+msgid "working"
+msgstr "arbeitet"
+
+msgid "waiting"
+msgstr "wartet"
+
+msgid "idle"
+msgstr "untätig"
+
+msgid "saved"
+msgstr "gespeichert"
+
+msgid "pending"
+msgstr "wartet"
+
+msgid "done"
+msgstr "erledigt"
+
+msgid "skipped"
+msgstr "übersprungen"
+
+msgid "failed"
+msgstr "Fehler"
+
+msgid "prompt {provider} at {time}"
+msgstr "Prompt {provider} um {time}"
+
+msgid "prompt {provider} after limit"
+msgstr "Prompt {provider} nach dem Limit"
+
+msgid "sleep at {time}"
+msgstr "Ruhezustand um {time}"
+
+msgid "sleep after agent"
+msgstr "Ruhezustand nach dem Agenten"
+
+msgid "5 hours"
+msgstr "5 Stunden"
+
+msgid "week"
+msgstr "Woche"
+
+msgid "weekly"
+msgstr "Woche"
+
+msgid "limit"
+msgstr "Limit"
+
+msgid "Plan {plan}"
+msgstr "Tarif {plan}"
+
+msgid "No local Claude limit reading"
+msgstr "Keine lokale Limitanzeige für Claude"
+
+msgid "Cannot read Claude limit"
+msgstr "Claude-Limit kann nicht gelesen werden"
+
+msgid "Read from Claude local cache"
+msgstr "Aus dem lokalen Claude-Speicher gelesen"
+
+msgid "No saved Claude limit"
+msgstr "Kein gespeichertes Claude-Limit"
+
+msgid "Read from the last local Codex session"
+msgstr "Aus der letzten lokalen Codex-Sitzung gelesen"
+
+msgid "No local Codex limit reading"
+msgstr "Keine lokale Limitanzeige für Codex"
+
+msgid "Claude conversation"
+msgstr "Claude-Unterhaltung"
+
+msgid "Codex conversation"
+msgstr "Codex-Unterhaltung"
+
+msgid "Grok conversation"
+msgstr "Grok-Unterhaltung"
+
+msgid "Window"
+msgstr "Fenster"
+
+msgid "{title} · workspace {workspace}"
+msgstr "{title} · Arbeitsfläche {workspace}"
+
+msgid "Sleep time has already passed"
+msgstr "Die Uhrzeit für den Ruhezustand ist bereits vorbei"
+
+msgid "Conversation {id} not found"
+msgstr "Unterhaltung {id} wurde nicht gefunden"
+
+msgid "prompt is empty"
+msgstr "Prompt ist leer"
+
+msgid "At a time"
+msgstr "Zu einer Uhrzeit"
+
+msgid "Schedule"
+msgstr "Planen"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Sleep the computer when these conversations finish"
+msgstr "Rechner nach Ende dieser Unterhaltungen in den Ruhezustand versetzen"
+
+msgid "Cancel computer sleep"
+msgstr "Ruhezustand des Rechners abbrechen"
+
+msgid "Computer sleep cancelled"
+msgstr "Ruhezustand des Rechners abgebrochen"
+
+msgid "Sleep cancelled"
+msgstr "Ruhezustand abgebrochen"
+
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "No conversations"
+msgstr "Keine Unterhaltungen"

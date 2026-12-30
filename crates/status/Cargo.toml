@@ -1,0 +1,12 @@
+[package]
+name = "status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agents.workspace = true
+anyhow.workspace = true
+chrono.workspace = true
+libc = "0.2"
+rhai = "1.28"

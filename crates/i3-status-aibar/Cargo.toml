@@ -1,0 +1,14 @@
+[package]
+name = "i3-status-aibar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "i3-status-aibar"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+status.workspace = true

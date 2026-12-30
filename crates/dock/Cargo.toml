@@ -1,0 +1,20 @@
+[package]
+name = "dock"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "i3-dock"
+path = "src/main.rs"
+
+[dependencies]
+agents.workspace = true
+i18n.workspace = true
+tray.workspace = true
+anyhow.workspace = true
+eframe.workspace = true
+egui.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json.workspace = true
+x11rb = { workspace = true, features = ["shape"] }

@@ -1,0 +1,7 @@
+/target
+/locale
+**/*.rs.bk
+/pkg
+/src
+/*.pkg.tar.*
+/packaging/work
