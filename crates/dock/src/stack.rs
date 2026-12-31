@@ -19,6 +19,14 @@ pub fn max_height() -> f32 {
     height(MAX_ROWS)
 }
 
+pub fn body_rect(panel: Rect) -> Rect {
+    Rect::from_min_max(panel.min, Pos2::new(panel.right(), panel.bottom() - CARET))
+}
+
+pub fn caret_center(body: Rect, caret_x: f32) -> f32 {
+    caret_x.clamp(body.left() + 16.0, body.right() - 16.0)
+}
+
 pub fn panel_rect(screen_width: f32, icon_center_x: f32, bottom: f32, full_height: f32) -> Rect {
     let width = WIDTH.min(screen_width - MARGIN * 2.0);
     let mut left = icon_center_x - width / 2.0;
@@ -186,9 +194,9 @@ fn draw_list(
     );
     stack.set_clip_rect(clip);
 
-    let body = Rect::from_min_max(panel.min, Pos2::new(panel.right(), panel.bottom() - CARET));
+    let body = body_rect(panel);
     glass::paint_light_panel_fill(stack.painter(), body, 18.0, glass::light_panel_fill());
-    let caret_x = caret_x.clamp(body.left() + 16.0, body.right() - 16.0);
+    let caret_x = caret_center(body, caret_x);
     let caret = [
         Pos2::new(caret_x - 7.0, body.bottom() - 1.0),
         Pos2::new(caret_x + 7.0, body.bottom() - 1.0),

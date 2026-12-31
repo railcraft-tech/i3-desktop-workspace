@@ -28,7 +28,7 @@ The dock window keeps a fixed size and position, tall enough for the bar and the
 
 Both graphical programs use eframe/egui with the glow backend on X11. User-visible strings go through GNU Gettext. Default languages are English, Polish, and German.
 
-The dock bar and the hover lists use the light glass style in crate `glass`: a translucent white fill, a bright rim, large rounded corners, and a soft shadow drawn by the program. Labels on those surfaces are dark. Settings and the Agents window keep the dark glass style: a translucent near-black fill with a thin light rim. The dock overlay keeps the compositor shadow off. The overlay window stays a fixed size and is transparent outside the bar, so compositor blur is not applied to that window: blur would frost the empty band above the bar as well. Settings and the Agents window fill their client area with dark translucent glass.
+The dock bar and the hover lists use the light glass style in crate `glass`: a translucent white fill, a bright rim, large rounded corners, and a soft shadow drawn by the program. Labels on those surfaces are dark. Settings and the Agents window keep the dark glass style: a translucent near-black fill with a thin light rim. The dock overlay keeps the compositor shadow off. The overlay window stays a fixed size. Picom blurs the whole window rectangle, including transparent pixels, so the dock sets an XShape bounding region that follows the rounded bar and the open list. A picom rule after the `_GTK_FRAME_EXTENTS` rule enables background blur for class `i3-dock`. The empty band above the bar stays sharp. Settings and the Agents window fill their client area with dark translucent glass.
 
 ## Install and packaging
 

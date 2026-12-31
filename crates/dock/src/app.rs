@@ -2,6 +2,7 @@ use crate::i3::{focus, group_windows, list_windows, DockWindow, WindowGroup};
 use crate::icons::{fallback_color, AgentIcons, IconCache};
 use crate::openidea::{self, SessionIndex};
 use crate::settings::{settings_title, Settings};
+use crate::shape;
 use crate::stack;
 use agents::{Provider, Session};
 use anyhow::Result;
@@ -10,7 +11,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use tray::TrayRuntime;
 use x11rb::connection::{Connection, RequestConnection};
-use x11rb::protocol::shape::{self, SK, SO};
+use x11rb::protocol::shape::{self as xshape, SK, SO};
 use x11rb::protocol::xproto::*;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
@@ -105,18 +106,18 @@ impl Display {
         Ok(())
     }
 
-    fn set_input_shape(&self, window: Window, rects: &[Rectangle]) -> Result<()> {
+    fn set_shape(&self, window: Window, kind: SK, rects: &[Rectangle]) -> Result<()> {
         if self
             .conn
-            .extension_information(shape::X11_EXTENSION_NAME)?
+            .extension_information(xshape::X11_EXTENSION_NAME)?
             .is_none()
         {
             return Ok(());
         }
-        shape::rectangles(
+        xshape::rectangles(
             &self.conn,
             SO::SET,
-            SK::INPUT,
+            kind,
             ClipOrdering::UNSORTED,
             window,
             0,
@@ -423,7 +424,7 @@ impl DockApp {
         ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
             egui::WindowLevel::AlwaysOnTop,
         ));
-        self.sync_input_shape();
+        self.sync_shape();
     }
 
     fn pointer_over_dock(&self) -> bool {
@@ -440,7 +441,7 @@ impl DockApp {
             .contains(Pos2::new(self.pointer_x, self.pointer_y))
     }
 
-    fn sync_input_shape(&mut self) {
+    fn sync_shape(&mut self) {
         if self.window_id.is_none() {
             self.window_id = self
                 .display
@@ -454,23 +455,72 @@ impl DockApp {
         if !self.shadow_disabled {
             self.shadow_disabled = self.display.disable_shadow(window).is_ok();
         }
-        let bar_h = self.bar_height().round().max(1.0) as u16;
-        let window_h = self.window_height.round().max(1.0);
-        let mut rects = vec![Rectangle {
-            x: 0,
-            y: (window_h - f32::from(bar_h)).max(0.0) as i16,
-            width: self.screen.0.round().max(1.0) as u16,
-            height: bar_h,
-        }];
-        if let Some(stack) = self.stack_hit_rect() {
-            rects.push(Rectangle {
-                x: stack.left().round().max(0.0) as i16,
-                y: stack.top().round().max(0.0) as i16,
-                width: stack.width().round().max(1.0) as u16,
-                height: stack.height().round().max(1.0) as u16,
-            });
+        let rects = self.glass_shape();
+        if rects.is_empty() {
+            return;
         }
-        let _ = self.display.set_input_shape(window, &rects);
+        let _ = self.display.set_shape(window, SK::BOUNDING, &rects);
+        let _ = self.display.set_shape(window, SK::INPUT, &rects);
+    }
+
+    fn glass_shape(&self) -> Vec<Rectangle> {
+        let clip_w = self.screen.0;
+        let clip_h = self.window_height;
+        let mut rects = Vec::new();
+        if self.bar_t <= 0.001 {
+            shape::push_rect(
+                &mut rects,
+                0.0,
+                clip_h - HIDDEN_HEIGHT,
+                clip_w,
+                HIDDEN_HEIGHT,
+                clip_w,
+                clip_h,
+            );
+            return rects;
+        }
+        let slide = (1.0 - ease_out(self.bar_t)) * SHOWN_HEIGHT;
+        let bar_area = Rect::from_min_max(
+            Pos2::new(0.0, clip_h - SHOWN_HEIGHT + slide),
+            Pos2::new(clip_w, clip_h + slide),
+        );
+        let bar = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
+        shape::push_rounded_rect(&mut rects, bar, 28.0, clip_w, clip_h);
+        if let Some((panel, clip, stack_slide, caret_x)) = self.stack_draw_geom() {
+            let panel = panel.translate(Vec2::new(0.0, stack_slide));
+            let body = stack::body_rect(panel).intersect(clip);
+            shape::push_rounded_rect(&mut rects, body, 18.0, clip_w, clip_h);
+            let caret_x = stack::caret_center(stack::body_rect(panel), caret_x);
+            shape::push_caret(
+                &mut rects,
+                caret_x,
+                stack::body_rect(panel).bottom() - 1.0,
+                panel.bottom(),
+                7.0,
+                clip,
+                clip_w,
+                clip_h,
+            );
+        }
+        rects
+    }
+
+    fn stack_draw_geom(&self) -> Option<(Rect, Rect, f32, f32)> {
+        self.stack_kind.as_ref()?;
+        if self.stack_t <= 0.001 {
+            return None;
+        }
+        let icon = self.stack_icon_rect()?;
+        let full = self.stack_full_height();
+        let bar_top = self.window_height - SHOWN_HEIGHT;
+        let panel = stack::panel_rect(self.screen.0, icon.center().x, bar_top, full);
+        let visible = full * ease_out(self.stack_t);
+        let clip = Rect::from_min_max(
+            Pos2::new(panel.left(), bar_top - visible),
+            Pos2::new(panel.right(), bar_top),
+        );
+        let slide = (1.0 - ease_out(self.stack_t)) * 16.0;
+        Some((panel, clip, slide, icon.center().x))
     }
 }
 

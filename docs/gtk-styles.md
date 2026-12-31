@@ -68,7 +68,7 @@ After a theme is installed, GTK 3 reads `gtk-theme-name` from `~/.config/gtk-3.0
 ## What to expect on i3
 
 - A translucent GTK theme without picom blur shows the sharp wallpaper and the windows behind it. The reference screenshot shows those shapes softened.
-- picom on this machine currently has background blur turned off. Its sample rules also turn blur off for windows that set `_GTK_FRAME_EXTENTS`.
+- picom on this machine blurs the background of `i3-dock`. Other windows stay unblurred. The sample rules turn blur off for windows that set `_GTK_FRAME_EXTENTS`, and the dock sets that property, so the dock rule comes after those rules.
 - i3 draws its own window borders. Traffic-light buttons from a GTK theme appear in client-side decorations, and many X11 apps keep the i3 title bar.
 - libadwaita, Flatpak, and Snap apps need their own theme install or override. A theme that looks right in a GTK 3 dialog can stay Adwaita in Files.
 

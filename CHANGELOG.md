@@ -31,6 +31,7 @@ All notable changes to this project are documented in this file.
 - Local picom fading was turned off in `~/.config/picom.conf` so workspace switches stay opaque.
 - The dock bar, the hover lists, the Settings window, and the Agents window use a dark glass style: a translucent near-black fill, a thin light rim, and a soft shadow drawn by the program. Hovered rows are a slightly lighter translucent rounded rectangle.
 - The dock bar and the hover lists use a light glass style: a translucent white fill, a bright rim, large rounded corners, and a soft shadow. Codex and Grok marks are drawn dark so they stay visible on the light bar. Settings and the Agents window stay dark glass.
+- The dock bar and the hover lists blur the desktop behind the glass. The overlay keeps a bounding shape around the visible glass, so the empty band above the bar stays sharp.
 
 ### Fixed
 
