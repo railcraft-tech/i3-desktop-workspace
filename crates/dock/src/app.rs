@@ -49,7 +49,7 @@ pub fn run() -> Result<()> {
         "i3-dock",
         options,
         Box::new(move |cc| {
-            cc.egui_ctx.set_visuals(egui::Visuals::dark());
+            glass::apply(&cc.egui_ctx);
             Ok(Box::new(DockApp::new(runtime, &cc.egui_ctx)?))
         }),
     )
@@ -563,6 +563,7 @@ impl eframe::App for DockApp {
                     .with_title(tray::panel_title())
                     .with_inner_size(tray::PANEL_DEFAULT_SIZE)
                     .with_min_inner_size(tray::PANEL_MIN_SIZE)
+                    .with_transparent(true)
                     .with_resizable(true),
                 move |ui, _class| {
                     if ui.input(|input| input.viewport().close_requested()) {
@@ -582,6 +583,7 @@ impl eframe::App for DockApp {
                     .with_title(settings_title())
                     .with_inner_size(SETTINGS_SIZE)
                     .with_min_inner_size([360.0, 150.0])
+                    .with_transparent(true)
                     .with_resizable(true),
                 |ui, _class| {
                     if ui.input(|input| input.viewport().close_requested()) {
@@ -608,7 +610,7 @@ impl eframe::App for DockApp {
             ui.painter().rect_filled(
                 strip,
                 0.0,
-                Color32::from_rgba_unmultiplied(255, 255, 255, 28),
+                Color32::from_rgba_unmultiplied(255, 255, 255, 18),
             );
             return;
         }
@@ -619,13 +621,7 @@ impl eframe::App for DockApp {
             Pos2::new(window.right(), window.bottom() + slide),
         );
         let rect = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
-        ui.painter().rect(
-            rect,
-            18.0,
-            Color32::from_rgba_unmultiplied(28, 32, 38, 190),
-            egui::Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 40)),
-            egui::StrokeKind::Inside,
-        );
+        glass::paint_panel(ui.painter(), rect, 22.0);
 
         let groups = self.groups();
         let slots = window_slots(&groups, self.screen.0, window.height(), slide);
@@ -665,7 +661,7 @@ impl eframe::App for DockApp {
                     Vec2::splat(16.0),
                 );
                 ui.painter()
-                    .circle_filled(badge.center(), 8.0, Color32::from_rgb(48, 56, 68));
+                    .circle_filled(badge.center(), 8.0, glass::panel_fill());
                 ui.painter().text(
                     badge.center(),
                     egui::Align2::CENTER_CENTER,
@@ -680,9 +676,9 @@ impl eframe::App for DockApp {
                 &representative.workspace,
                 egui::FontId::proportional(11.0),
                 if group.focused() {
-                    Color32::from_rgb(140, 220, 200)
+                    glass::text()
                 } else {
-                    Color32::from_gray(200)
+                    glass::muted()
                 },
             );
             let stack_open =
@@ -884,29 +880,33 @@ fn settings_slot(screen_width: f32, window_height: f32, slide: f32) -> Rect {
 
 fn draw_settings(ui: &mut egui::Ui, settings: &mut Settings) -> bool {
     let mut close = false;
-    egui::CentralPanel::default().show(ui, |ui| {
-        ui.horizontal(|ui| {
-            ui.heading(settings_title());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(i18n::tr("Close")).clicked() {
-                    close = true;
-                }
+    glass::apply(ui.ctx());
+    glass::paint_window(ui);
+    egui::CentralPanel::default()
+        .frame(glass::content_frame())
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading(settings_title());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(i18n::tr("Close")).clicked() {
+                        close = true;
+                    }
+                });
             });
+            ui.add_space(12.0);
+            ui.checkbox(
+                &mut settings.focus_openidea,
+                i18n::tr("Show the OpenIdea project window for a conversation"),
+            );
         });
-        ui.add_space(12.0);
-        ui.checkbox(
-            &mut settings.focus_openidea,
-            i18n::tr("Show the OpenIdea project window for a conversation"),
-        );
-    });
     close
 }
 
 fn paint_settings(ui: &egui::Ui, rect: Rect, hovered: bool) {
     let color = if hovered {
-        Color32::from_rgb(236, 238, 242)
+        glass::text()
     } else {
-        Color32::from_gray(210)
+        glass::muted()
     };
     let center = rect.center();
     ui.painter()

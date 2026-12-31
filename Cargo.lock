@@ -487,6 +487,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "egui",
+ "glass",
  "i18n",
  "image",
  "serde",
@@ -885,6 +886,13 @@ dependencies = [
  "khronos_api",
  "log",
  "xml-rs",
+]
+
+[[package]]
+name = "glass"
+version = "0.1.0"
+dependencies = [
+ "egui",
 ]
 
 [[package]]
@@ -2554,6 +2562,7 @@ dependencies = [
  "chrono",
  "eframe",
  "egui",
+ "glass",
  "i18n",
  "schedule",
  "serde",

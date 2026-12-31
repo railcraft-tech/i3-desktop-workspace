@@ -7,6 +7,7 @@ The repository is one Cargo workspace. Each program is a binary crate. Shared be
 | Crate | Role |
 | --- | --- |
 | `agents` | Read Claude, Codex, and Grok sessions and limit windows; deliver prompts |
+| `glass` | Shared dark glass colors, window fill, and soft shadow for the graphical programs |
 | `schedule` | Persist and run delayed prompts and sleep-after-finish |
 | `tray` | Agent panel, XEmbed tray icon, scheduler runtime |
 | `i18n` | GNU Gettext lookup for the graphical programs |
@@ -26,6 +27,8 @@ The dock window keeps a fixed size and position, tall enough for the bar and the
 `ai-tray-agents` is the standalone tray entry and Agents window. The XEmbed icon stays unmapped until the tray embeds it, uses override-redirect so i3 does not tile it, and docks again when i3bar recreates the tray. The panel is a compact table. Prompt scheduling and sleep-after-finish open from buttons, not from a permanent form under the list.
 
 Both graphical programs use eframe/egui with the glow backend on X11. User-visible strings go through GNU Gettext. Default languages are English, Polish, and German.
+
+The dock bar, the hover lists, Settings, and the Agents window share the glass style in crate `glass`. Surfaces are a translucent near-black fill with a thin light rim. The dock bar and the hover lists also draw their own soft shadow, because the dock overlay keeps the compositor shadow off. The overlay window stays a fixed size and is transparent outside the bar, so compositor blur is not applied to that window: blur would frost the empty band above the bar as well. Settings and the Agents window fill their client area with the same translucent glass.
 
 ## Install and packaging
 
@@ -63,4 +66,4 @@ The binary uses the built-in default script unless `--script PATH` is given or `
 
 ## Documentation
 
-User-facing project history goes in `CHANGELOG.md`. Lasting design choices go in this file. `README.md` is the short guide for building, installing, and starting the programs. These files are updated with the code, including earlier work that landed before they existed.
+User-facing project history goes in `CHANGELOG.md`. Lasting design choices go in this file. `README.md` is the short guide for building, installing, and starting the programs. `docs/gtk-styles.md` records GTK themes that come closest to the dark glass look. These files are updated with the code, including earlier work that landed before they existed.

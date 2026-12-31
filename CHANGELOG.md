@@ -21,6 +21,7 @@ All notable changes to this project are documented in this file.
 - `README.md` describes the three programs, the build, and the i3 setup.
 - The dock groups open windows by program. Hovering a program icon slides that program's window list up above the icon, in the same way as the agent conversation lists.
 - The dock has a Settings window. One option makes a conversation click raise the physical OpenIdea window of that conversation's project. The option is off until it is turned on, and it is stored in `~/.config/i3-dock/settings.json`.
+- `docs/gtk-styles.md` compares GTK themes with a dark Finder glass look. MacTahoe dark with the blur variant is the closest maintained match, then WhiteSur dark with the glassy Files sidebar.
 
 ### Changed
 
@@ -28,6 +29,7 @@ All notable changes to this project are documented in this file.
 - Agent blocks on `i3-status-aibar` no longer append the limit reset time.
 - Agents panel hides the inline schedule form behind **Schedule prompt**.
 - Local picom fading was turned off in `~/.config/picom.conf` so workspace switches stay opaque.
+- The dock bar, the hover lists, the Settings window, and the Agents window use a dark glass style: a translucent near-black fill, a thin light rim, and a soft shadow drawn by the program. Hovered rows are a slightly lighter translucent rounded rectangle.
 
 ### Fixed
 

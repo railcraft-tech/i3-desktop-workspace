@@ -80,6 +80,7 @@ impl Panel {
         let sleep_pending = pending_suspend(jobs);
         egui::Panel::bottom("agent-actions")
             .resizable(false)
+            .frame(glass::bar_frame())
             .show_separator_line(true)
             .show(ui, |ui| {
                 ui.add_space(6.0);
@@ -135,8 +136,8 @@ impl Panel {
                                     .unwrap_or(true)
                             })
                             .collect::<Vec<_>>();
-                        for (row, session) in sessions.into_iter().enumerate() {
-                            self.session_row(ui, session, row);
+                        for session in sessions {
+                            self.session_row(ui, session);
                         }
                     });
             });
@@ -145,13 +146,14 @@ impl Panel {
         close
     }
 
-    fn session_row(&mut self, ui: &mut egui::Ui, session: &Session, row: usize) {
+    fn session_row(&mut self, ui: &mut egui::Ui, session: &Session) {
         let height = 24.0;
         let width = ui.available_width();
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
-        if row % 2 == 1 {
+        let (rect, response) =
+            ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+        if response.hovered() {
             ui.painter()
-                .rect_filled(rect, 0.0, ui.visuals().faint_bg_color);
+                .rect_filled(rect.shrink2(egui::vec2(2.0, 1.0)), 8.0, glass::hover());
         }
         let mut row_ui = ui.new_child(
             egui::UiBuilder::new()
