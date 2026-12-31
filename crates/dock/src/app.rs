@@ -610,7 +610,7 @@ impl eframe::App for DockApp {
             ui.painter().rect_filled(
                 strip,
                 0.0,
-                Color32::from_rgba_unmultiplied(255, 255, 255, 18),
+                Color32::from_rgba_unmultiplied(255, 255, 255, 46),
             );
             return;
         }
@@ -621,7 +621,7 @@ impl eframe::App for DockApp {
             Pos2::new(window.right(), window.bottom() + slide),
         );
         let rect = bar_area.shrink2(Vec2::new(BAR_INSET_X, BAR_INSET_Y));
-        glass::paint_panel(ui.painter(), rect, 22.0);
+        glass::paint_light_panel(ui.painter(), rect, 28.0);
 
         let groups = self.groups();
         let slots = window_slots(&groups, self.screen.0, window.height(), slide);
@@ -661,13 +661,13 @@ impl eframe::App for DockApp {
                     Vec2::splat(16.0),
                 );
                 ui.painter()
-                    .circle_filled(badge.center(), 8.0, glass::panel_fill());
+                    .circle_filled(badge.center(), 8.0, glass::light_panel_fill());
                 ui.painter().text(
                     badge.center(),
                     egui::Align2::CENTER_CENTER,
                     group.windows.len().to_string(),
                     egui::FontId::proportional(10.0),
-                    Color32::WHITE,
+                    glass::light_text(),
                 );
             }
             ui.painter().text(
@@ -676,9 +676,9 @@ impl eframe::App for DockApp {
                 &representative.workspace,
                 egui::FontId::proportional(11.0),
                 if group.focused() {
-                    glass::text()
+                    glass::light_text()
                 } else {
-                    glass::muted()
+                    glass::light_muted()
                 },
             );
             let stack_open =
@@ -713,6 +713,7 @@ impl eframe::App for DockApp {
                 ui,
                 icon_rect,
                 self.agents.texture(provider),
+                provider,
                 snapshot
                     .sessions
                     .iter()
@@ -904,9 +905,9 @@ fn draw_settings(ui: &mut egui::Ui, settings: &mut Settings) -> bool {
 
 fn paint_settings(ui: &egui::Ui, rect: Rect, hovered: bool) {
     let color = if hovered {
-        glass::text()
+        glass::light_text()
     } else {
-        glass::muted()
+        glass::light_muted()
     };
     let center = rect.center();
     ui.painter()
@@ -954,12 +955,22 @@ fn agent_label(provider: Provider) -> &'static str {
     }
 }
 
-fn paint_agent(ui: &egui::Ui, rect: Rect, texture: &egui::TextureHandle, active: bool) {
+fn paint_agent(
+    ui: &egui::Ui,
+    rect: Rect,
+    texture: &egui::TextureHandle,
+    provider: Provider,
+    active: bool,
+) {
+    let tint = match provider {
+        Provider::Claude => Color32::WHITE,
+        Provider::Codex | Provider::Grok => glass::light_text(),
+    };
     ui.painter().image(
         texture.id(),
         rect,
         Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-        Color32::WHITE,
+        tint,
     );
     if active {
         ui.painter().circle_filled(

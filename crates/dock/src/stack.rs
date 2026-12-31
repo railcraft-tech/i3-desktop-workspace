@@ -59,7 +59,7 @@ pub fn draw(
                     ui.painter().rect_filled(
                         rect.shrink2(Vec2::new(4.0, 1.0)),
                         8.0,
-                        glass::hover(),
+                        glass::light_hover(),
                     );
                 }
                 ui.painter().circle_filled(
@@ -74,7 +74,7 @@ pub fn draw(
                     egui::Align2::RIGHT_CENTER,
                     &state,
                     egui::FontId::proportional(12.0),
-                    glass::muted(),
+                    glass::light_muted(),
                 );
                 let title = display_session_title(&session.title);
                 ui.painter().text(
@@ -82,7 +82,7 @@ pub fn draw(
                     egui::Align2::LEFT_CENTER,
                     elide(&title, rect.width() - state_width - 40.0),
                     egui::FontId::proportional(13.0),
-                    glass::text(),
+                    glass::light_text(),
                 );
                 if response.clicked() {
                     opened = Some(session.id.clone());
@@ -124,7 +124,7 @@ pub fn draw_windows(
                     ui.painter().rect_filled(
                         rect.shrink2(Vec2::new(4.0, 1.0)),
                         8.0,
-                        glass::hover(),
+                        glass::light_hover(),
                     );
                 }
                 ui.painter().circle_filled(
@@ -143,9 +143,9 @@ pub fn draw_windows(
                     &window.workspace,
                     egui::FontId::proportional(12.0),
                     if window.focused {
-                        glass::text()
+                        glass::light_text()
                     } else {
-                        glass::muted()
+                        glass::light_muted()
                     },
                 );
                 let title = display_window_title(&window.title);
@@ -154,7 +154,7 @@ pub fn draw_windows(
                     egui::Align2::LEFT_CENTER,
                     elide(&title, rect.width() - workspace_width - 40.0),
                     egui::FontId::proportional(13.0),
-                    glass::text(),
+                    glass::light_text(),
                 );
                 if response.clicked() {
                     focused = Some(window.con_id);
@@ -187,7 +187,7 @@ fn draw_list(
     stack.set_clip_rect(clip);
 
     let body = Rect::from_min_max(panel.min, Pos2::new(panel.right(), panel.bottom() - CARET));
-    glass::paint_panel_fill(stack.painter(), body, 16.0, glass::panel_fill());
+    glass::paint_light_panel_fill(stack.painter(), body, 18.0, glass::light_panel_fill());
     let caret_x = caret_x.clamp(body.left() + 16.0, body.right() - 16.0);
     let caret = [
         Pos2::new(caret_x - 7.0, body.bottom() - 1.0),
@@ -196,7 +196,7 @@ fn draw_list(
     ];
     stack.painter().add(egui::Shape::convex_polygon(
         caret.to_vec(),
-        glass::panel_fill(),
+        glass::light_panel_fill(),
         egui::Stroke::NONE,
     ));
 
@@ -230,7 +230,7 @@ fn draw_list(
         egui::Align2::LEFT_CENTER,
         title,
         egui::FontId::proportional(15.0),
-        glass::text(),
+        glass::light_text(),
     );
 
     let list = Rect::from_min_max(
@@ -250,7 +250,7 @@ fn draw_list(
             egui::Align2::LEFT_CENTER,
             empty_text,
             egui::FontId::proportional(13.0),
-            glass::muted(),
+            glass::light_muted(),
         );
         return;
     }

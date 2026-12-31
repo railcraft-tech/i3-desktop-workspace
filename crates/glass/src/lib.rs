@@ -35,6 +35,39 @@ pub fn shadow() -> Shadow {
     }
 }
 
+pub fn light_fill() -> Color32 {
+    Color32::from_rgba_unmultiplied(255, 255, 255, 118)
+}
+
+pub fn light_panel_fill() -> Color32 {
+    Color32::from_rgba_unmultiplied(248, 250, 255, 196)
+}
+
+pub fn light_rim() -> Color32 {
+    Color32::from_rgba_unmultiplied(255, 255, 255, 188)
+}
+
+pub fn light_hover() -> Color32 {
+    Color32::from_rgba_unmultiplied(24, 36, 64, 32)
+}
+
+pub fn light_text() -> Color32 {
+    Color32::from_rgb(28, 30, 36)
+}
+
+pub fn light_muted() -> Color32 {
+    Color32::from_rgb(72, 80, 96)
+}
+
+pub fn light_shadow() -> Shadow {
+    Shadow {
+        offset: [0, 8],
+        blur: 22,
+        spread: 0,
+        color: Color32::from_black_alpha(46),
+    }
+}
+
 pub fn apply(ctx: &egui::Context) {
     let mut visuals = Visuals::dark();
     visuals.override_text_color = Some(text());
@@ -73,6 +106,29 @@ pub fn apply(ctx: &egui::Context) {
 
 pub fn paint_panel(painter: &egui::Painter, rect: Rect, radius: f32) {
     paint_panel_fill(painter, rect, radius, fill());
+}
+
+pub fn paint_light_panel(painter: &egui::Painter, rect: Rect, radius: f32) {
+    paint_light_panel_fill(painter, rect, radius, light_fill());
+}
+
+pub fn paint_light_panel_fill(painter: &egui::Painter, rect: Rect, radius: f32, fill: Color32) {
+    painter.add(light_shadow().as_shape(rect, radius));
+    painter.rect(
+        rect,
+        radius,
+        fill,
+        Stroke::new(1.0, light_rim()),
+        StrokeKind::Inside,
+    );
+    let inset = radius.min(rect.width() / 2.0);
+    painter.line_segment(
+        [
+            rect.left_top() + egui::vec2(inset, 1.0),
+            rect.right_top() + egui::vec2(-inset, 1.0),
+        ],
+        Stroke::new(1.2, Color32::from_rgba_unmultiplied(255, 255, 255, 210)),
+    );
 }
 
 pub fn paint_panel_fill(painter: &egui::Painter, rect: Rect, radius: f32, fill: Color32) {
