@@ -13,7 +13,7 @@ pub struct TrayRuntime {
 }
 
 struct Inner {
-    snapshot: Snapshot,
+    snapshot: Arc<Snapshot>,
     engine: Engine,
     panel: Panel,
     open: bool,
@@ -24,7 +24,7 @@ impl TrayRuntime {
     pub fn start() -> Result<Self> {
         let runtime = Self {
             inner: Arc::new(Mutex::new(Inner {
-                snapshot: Snapshot::default(),
+                snapshot: Arc::new(Snapshot::default()),
                 engine: Engine::start()?,
                 panel: Panel::default(),
                 open: false,
@@ -42,7 +42,10 @@ impl TrayRuntime {
     pub fn refresh(&self) {
         let sessions = load_sessions();
         if let Ok(mut inner) = self.inner.lock() {
-            inner.snapshot.sessions = sessions;
+            inner.snapshot = Arc::new(Snapshot {
+                sessions,
+                usage: inner.snapshot.usage.clone(),
+            });
         }
         let refresh_usage = self
             .inner
@@ -62,7 +65,7 @@ impl TrayRuntime {
         };
         if let Ok(mut inner) = self.inner.lock() {
             if let Some(usage) = usage {
-                inner.snapshot.usage = usage;
+                Arc::make_mut(&mut inner.snapshot).usage = usage;
                 inner.usage_at = Some(Instant::now());
             }
             let snapshot = inner.snapshot.clone();
@@ -90,6 +93,10 @@ impl TrayRuntime {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        self.shared_snapshot().as_ref().clone()
+    }
+
+    pub fn shared_snapshot(&self) -> Arc<Snapshot> {
         self.inner
             .lock()
             .map(|inner| inner.snapshot.clone())
@@ -104,7 +111,7 @@ impl TrayRuntime {
     }
 
     pub fn draw_panel(&self, ui: &mut egui::Ui) {
-        let snapshot = self.snapshot();
+        let snapshot = self.shared_snapshot();
         let jobs = self.jobs();
         let mut pending = Vec::new();
         let mut close = false;

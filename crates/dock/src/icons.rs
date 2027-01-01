@@ -1,7 +1,8 @@
+use crate::i3::DockWindow;
 use agents::Provider;
 use anyhow::{Context, Result};
 use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use x11rb::protocol::xproto::*;
 
 const CLAUDE_PNG: &[u8] = include_bytes!("../assets/claude.png");
@@ -32,6 +33,13 @@ impl AgentIcons {
     }
 }
 
+pub fn agent_tint(provider: Provider) -> Color32 {
+    match provider {
+        Provider::Claude => Color32::WHITE,
+        Provider::Codex | Provider::Grok => glass::light_text(),
+    }
+}
+
 fn load_png(ctx: &egui::Context, name: &str, bytes: &[u8]) -> Result<TextureHandle> {
     let image = image::load_from_memory(bytes)
         .with_context(|| format!("nie można wczytać ikony {name}"))?
@@ -44,7 +52,7 @@ fn load_png(ctx: &egui::Context, name: &str, bytes: &[u8]) -> Result<TextureHand
 pub struct IconCache {
     conn: x11rb::rust_connection::RustConnection,
     atom: Atom,
-    textures: HashMap<u32, TextureHandle>,
+    textures: HashMap<u32, Option<TextureHandle>>,
 }
 
 impl IconCache {
@@ -58,14 +66,21 @@ impl IconCache {
         })
     }
 
+    pub fn refresh(&mut self, windows: &[DockWindow]) {
+        let live: HashSet<_> = windows.iter().map(|window| window.window_id).collect();
+        self.textures
+            .retain(|id, texture| texture.is_some() && live.contains(id));
+    }
+
     pub fn texture(&mut self, ctx: &egui::Context, window_id: u32) -> Option<TextureHandle> {
         if let Some(texture) = self.textures.get(&window_id) {
-            return Some(texture.clone());
+            return texture.clone();
         }
-        let image = self.load(window_id).ok().flatten()?;
-        let texture = ctx.load_texture(format!("win-{window_id}"), image, TextureOptions::LINEAR);
+        let texture = self.load(window_id).ok().flatten().map(|image| {
+            ctx.load_texture(format!("win-{window_id}"), image, TextureOptions::LINEAR)
+        });
         self.textures.insert(window_id, texture.clone());
-        Some(texture)
+        texture
     }
 
     fn load(&self, window_id: u32) -> Result<Option<ColorImage>> {
@@ -123,8 +138,8 @@ pub fn fallback_color(title: &str) -> Color32 {
         acc.wrapping_mul(33).wrapping_add(byte as u32)
     });
     Color32::from_rgb(
-        80 + (hash % 120) as u8,
-        90 + ((hash >> 8) % 110) as u8,
-        100 + ((hash >> 16) % 100) as u8,
+        55 + (hash % 75) as u8,
+        65 + ((hash >> 8) % 65) as u8,
+        80 + ((hash >> 16) % 65) as u8,
     )
 }

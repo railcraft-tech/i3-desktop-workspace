@@ -490,6 +490,7 @@ dependencies = [
  "glass",
  "i18n",
  "image",
+ "raw-window-handle",
  "serde",
  "serde_json",
  "tray",

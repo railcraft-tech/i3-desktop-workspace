@@ -36,11 +36,11 @@ pub fn shadow() -> Shadow {
 }
 
 pub fn light_fill() -> Color32 {
-    Color32::from_rgba_unmultiplied(255, 255, 255, 118)
+    Color32::from_rgba_unmultiplied(238, 244, 255, 201)
 }
 
 pub fn light_panel_fill() -> Color32 {
-    Color32::from_rgba_unmultiplied(248, 250, 255, 196)
+    Color32::from_rgba_unmultiplied(244, 248, 255, 237)
 }
 
 pub fn light_rim() -> Color32 {
@@ -48,7 +48,7 @@ pub fn light_rim() -> Color32 {
 }
 
 pub fn light_hover() -> Color32 {
-    Color32::from_rgba_unmultiplied(24, 36, 64, 32)
+    Color32::from_rgba_unmultiplied(37, 56, 90, 29)
 }
 
 pub fn light_text() -> Color32 {
@@ -56,16 +56,27 @@ pub fn light_text() -> Color32 {
 }
 
 pub fn light_muted() -> Color32 {
-    Color32::from_rgb(72, 80, 96)
+    Color32::from_rgb(63, 74, 91)
 }
 
-pub fn light_shadow() -> Shadow {
-    Shadow {
-        offset: [0, 8],
-        blur: 22,
-        spread: 0,
-        color: Color32::from_black_alpha(46),
-    }
+pub fn light_accent() -> Color32 {
+    Color32::from_rgb(35, 91, 171)
+}
+
+pub fn light_label(
+    painter: &egui::Painter,
+    text: &str,
+    size: f32,
+    width: f32,
+    color: Color32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple_singleline(
+        text.to_owned(),
+        egui::FontId::proportional(size),
+        color,
+    );
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width.max(0.0));
+    painter.layout_job(job)
 }
 
 pub fn apply(ctx: &egui::Context) {
@@ -113,7 +124,6 @@ pub fn paint_light_panel(painter: &egui::Painter, rect: Rect, radius: f32) {
 }
 
 pub fn paint_light_panel_fill(painter: &egui::Painter, rect: Rect, radius: f32, fill: Color32) {
-    painter.add(light_shadow().as_shape(rect, radius));
     painter.rect(
         rect,
         radius,
@@ -121,13 +131,11 @@ pub fn paint_light_panel_fill(painter: &egui::Painter, rect: Rect, radius: f32, 
         Stroke::new(1.0, light_rim()),
         StrokeKind::Inside,
     );
-    let inset = radius.min(rect.width() / 2.0);
-    painter.line_segment(
-        [
-            rect.left_top() + egui::vec2(inset, 1.0),
-            rect.right_top() + egui::vec2(-inset, 1.0),
-        ],
-        Stroke::new(1.2, Color32::from_rgba_unmultiplied(255, 255, 255, 210)),
+    painter.rect_stroke(
+        rect.shrink(1.0),
+        (radius - 1.0).max(0.0),
+        Stroke::new(1.0, Color32::from_black_alpha(18)),
+        StrokeKind::Inside,
     );
 }
 

@@ -1,14 +1,16 @@
 use anyhow::{anyhow, Context, Result};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::process::Command;
+use std::time::Duration;
 
 const MAGIC: &[u8] = b"i3-ipc";
 const RUN_COMMAND: u32 = 0;
 const GET_TREE: u32 = 4;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockWindow {
     pub con_id: u64,
     pub window_id: u32,
@@ -29,10 +31,6 @@ pub struct WindowGroup {
 impl WindowGroup {
     pub fn label(&self) -> &str {
         &self.key
-    }
-
-    pub fn focused(&self) -> bool {
-        self.windows.iter().any(|window| window.focused)
     }
 
     pub fn representative(&self) -> &DockWindow {
@@ -57,30 +55,53 @@ pub fn program_key(window: &DockWindow) -> &str {
 
 pub fn group_windows(windows: &[DockWindow]) -> Vec<WindowGroup> {
     let mut groups: Vec<WindowGroup> = Vec::new();
+    let mut indices = HashMap::new();
     for window in windows {
         let key = program_key(window);
-        if let Some(group) = groups.iter_mut().find(|group| group.key == key) {
-            group.windows.push(window.clone());
-        } else {
+        let index = *indices.entry(key).or_insert_with(|| {
+            let index = groups.len();
             groups.push(WindowGroup {
                 key: key.to_string(),
-                windows: vec![window.clone()],
+                windows: Vec::new(),
             });
-        }
+            index
+        });
+        groups[index].windows.push(window.clone());
     }
     groups
 }
 
-pub fn list_windows() -> Result<Vec<DockWindow>> {
-    let tree = request(GET_TREE, "")?;
-    let value: Value = serde_json::from_slice(&tree)?;
-    let mut windows = Vec::new();
-    walk(&value, None, &mut windows);
-    Ok(windows)
+#[derive(Default)]
+pub struct WindowSource {
+    path: Option<String>,
+}
+
+impl WindowSource {
+    pub fn list(&mut self) -> Result<Vec<DockWindow>> {
+        let path = match &self.path {
+            Some(path) => path,
+            None => self.path.insert(socket_path()?),
+        };
+        let tree = match request(path, GET_TREE, "") {
+            Ok(tree) => tree,
+            Err(err) => {
+                self.path = None;
+                return Err(err);
+            }
+        };
+        let value: Value = serde_json::from_slice(&tree)?;
+        let mut windows = Vec::new();
+        walk(&value, None, &mut windows);
+        Ok(windows)
+    }
 }
 
 pub fn focus(con_id: u64) -> Result<()> {
-    let reply = request(RUN_COMMAND, &format!("[con_id=\"{con_id}\"] focus"))?;
+    let reply = request(
+        &socket_path()?,
+        RUN_COMMAND,
+        &format!("[con_id=\"{con_id}\"] focus"),
+    )?;
     let value: Value = serde_json::from_slice(&reply).unwrap_or(Value::Null);
     if value
         .as_array()
@@ -153,9 +174,10 @@ fn walk(node: &Value, workspace: Option<&str>, windows: &mut Vec<DockWindow>) {
     }
 }
 
-fn request(message_type: u32, payload: &str) -> Result<Vec<u8>> {
-    let path = socket_path()?;
-    let mut stream = UnixStream::connect(&path).with_context(|| format!("connect {path}"))?;
+fn request(path: &str, message_type: u32, payload: &str) -> Result<Vec<u8>> {
+    let mut stream = UnixStream::connect(path).with_context(|| format!("connect {path}"))?;
+    stream.set_read_timeout(Some(Duration::from_millis(250)))?;
+    stream.set_write_timeout(Some(Duration::from_millis(250)))?;
     let bytes = payload.as_bytes();
     let mut header = Vec::from(MAGIC);
     header.extend_from_slice(&(bytes.len() as u32).to_ne_bytes());

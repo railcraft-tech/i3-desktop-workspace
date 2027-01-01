@@ -25,6 +25,8 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- The dock centers its icons in a compact bar and gives the focused app a visible marker. Hover lists fit long labels to the available space and draw only the visible rows.
+- The dock reuses its X11 shape while the layout is steady and refreshes its OpenIdea index when opening a conversation in OpenIdea.
 - Dock icons for Claude, Codex, and Grok use the current product marks on a transparent background. Claude is the clay spark, Grok is the white logomark, and Codex is the white OpenAI blossom so the mark stays visible on the dark dock.
 - Agent blocks on `i3-status-aibar` no longer append the limit reset time.
 - Agents panel hides the inline schedule form behind **Schedule prompt**.

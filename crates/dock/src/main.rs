@@ -1,6 +1,7 @@
 mod app;
 mod i3;
 mod icons;
+mod layout;
 mod openidea;
 mod settings;
 mod shape;
