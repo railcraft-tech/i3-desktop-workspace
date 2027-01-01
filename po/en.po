@@ -204,3 +204,12 @@ msgstr "unknown"
 
 msgid "No conversations"
 msgstr "No conversations"
+
+msgid "No windows"
+msgstr "No windows"
+
+msgid "Settings"
+msgstr "Settings"
+
+msgid "Show the OpenIdea project window for a conversation"
+msgstr "Show the OpenIdea project window for a conversation"

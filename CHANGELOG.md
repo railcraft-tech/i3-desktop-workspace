@@ -19,13 +19,21 @@ All notable changes to this project are documented in this file.
 - Agents window: scalable session table, last-activity column, minimum size, Schedule prompt dialog, and sleep-after-finish with cancel.
 - The dock slides up when the pointer reaches the bottom edge. Hovering Claude, Codex, or Grok slides that agent's conversation list up above the icon.
 - `README.md` describes the three programs, the build, and the i3 setup.
+- The dock groups open windows by program. Hovering a program icon slides that program's window list up above the icon, in the same way as the agent conversation lists.
+- The dock has a Settings window. One option makes a conversation click raise the physical OpenIdea window of that conversation's project. The option is off until it is turned on, and it is stored in `~/.config/i3-dock/settings.json`.
+- `docs/gtk-styles.md` compares GTK themes with a dark Finder glass look. MacTahoe dark with the blur variant is the closest maintained match, then WhiteSur dark with the glassy Files sidebar.
 
 ### Changed
 
+- The dock centers its icons in a compact bar and gives the focused app a visible marker. Hover lists fit long labels to the available space and draw only the visible rows.
+- The dock reuses its X11 shape while the layout is steady and refreshes its OpenIdea index when opening a conversation in OpenIdea.
 - Dock icons for Claude, Codex, and Grok use the current product marks on a transparent background. Claude is the clay spark, Grok is the white logomark, and Codex is the white OpenAI blossom so the mark stays visible on the dark dock.
 - Agent blocks on `i3-status-aibar` no longer append the limit reset time.
 - Agents panel hides the inline schedule form behind **Schedule prompt**.
 - Local picom fading was turned off in `~/.config/picom.conf` so workspace switches stay opaque.
+- The dock bar, the hover lists, the Settings window, and the Agents window use a dark glass style: a translucent near-black fill, a thin light rim, and a soft shadow drawn by the program. Hovered rows are a slightly lighter translucent rounded rectangle.
+- The dock bar and the hover lists use a light glass style: a translucent white fill, a bright rim, large rounded corners, and a soft shadow. Codex and Grok marks are drawn dark so they stay visible on the light bar. Settings and the Agents window stay dark glass.
+- The dock bar and the hover lists blur the desktop behind the glass. The overlay keeps a bounding shape around the visible glass, so the empty band above the bar stays sharp.
 
 ### Fixed
 

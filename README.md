@@ -6,7 +6,7 @@ The programs are `i3-dock`, `ai-tray-agents`, and `i3-status-aibar`. They share 
 
 ## Programs
 
-`i3-dock` is an auto-hiding overlay at the bottom of the screen. Move the pointer to the bottom edge to slide the bar up. The bar lists i3 windows and shows Claude, Codex, and Grok icons. Hover an agent icon to slide that agent's conversation list up above the icon. Click a window icon to focus it. Click an agent icon or a conversation to open the Agents window filtered to that provider.
+`i3-dock` is an auto-hiding overlay at the bottom of the screen. Move the pointer to the bottom edge to slide the bar up. The dock centers a compact bar that grows with the number of open programs. The bar and hover lists use a light glass style with a translucent fill, a bright rim, and a blur of the desktop behind the glass. Settings and the Agents window use a dark glass style. The bar groups open windows by program and shows Claude, Codex, and Grok icons, plus a Settings button. Hover a program icon to slide that program's window list up above the icon. Hover an agent icon to slide that agent's conversation list up above the icon. Click a program icon to focus its current window, or click a window in the list to focus that window. Click an agent icon to open the Agents window filtered to that provider. Click a conversation to open that same Agents window. Settings can change a conversation click so it raises the physical OpenIdea window of that conversation's project. The conversation inside OpenIdea stays as it is. The setting is stored in `~/.config/i3-dock/settings.json`.
 
 `ai-tray-agents` puts an icon in the i3bar tray and opens the Agents window. The window lists conversations, usage limits, and scheduled jobs. From there you can schedule a prompt for a time or for the next limit refresh, and schedule sleep after the selected conversations finish. `ai-tray-agents --show` opens the window at startup.
 
@@ -15,7 +15,7 @@ The programs are `i3-dock`, `ai-tray-agents`, and `i3-status-aibar`. They share 
 ## Requirements
 
 - i3 on X11
-- A compositor that supports transparent windows, such as picom, for the dock overlay
+- A compositor that supports transparent windows, such as picom, for the dock overlay. Background blur of the dock needs picom with blur enabled for class `i3-dock`. The dock sets `_GTK_FRAME_EXTENTS`, and the sample picom rules turn blur off for that property, so the dock rule has to come later.
 - Rust and Cargo
 - GNU Gettext (`msgfmt`)
 - X11 development libraries used by the graphical programs
@@ -64,6 +64,7 @@ The graphical programs use GNU Gettext. English, Polish, and German catalogs are
 
 - `CHANGELOG.md` records user-facing changes.
 - `decisions.md` records the lasting design choices.
+- `docs/gtk-styles.md` compares GTK themes with the dark glass look.
 
 ## License
 

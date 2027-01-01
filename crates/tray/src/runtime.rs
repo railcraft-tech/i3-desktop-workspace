@@ -13,7 +13,7 @@ pub struct TrayRuntime {
 }
 
 struct Inner {
-    snapshot: Snapshot,
+    snapshot: Arc<Snapshot>,
     engine: Engine,
     panel: Panel,
     open: bool,
@@ -24,7 +24,7 @@ impl TrayRuntime {
     pub fn start() -> Result<Self> {
         let runtime = Self {
             inner: Arc::new(Mutex::new(Inner {
-                snapshot: Snapshot::default(),
+                snapshot: Arc::new(Snapshot::default()),
                 engine: Engine::start()?,
                 panel: Panel::default(),
                 open: false,
@@ -42,7 +42,10 @@ impl TrayRuntime {
     pub fn refresh(&self) {
         let sessions = load_sessions();
         if let Ok(mut inner) = self.inner.lock() {
-            inner.snapshot.sessions = sessions;
+            inner.snapshot = Arc::new(Snapshot {
+                sessions,
+                usage: inner.snapshot.usage.clone(),
+            });
         }
         let refresh_usage = self
             .inner
@@ -62,7 +65,7 @@ impl TrayRuntime {
         };
         if let Ok(mut inner) = self.inner.lock() {
             if let Some(usage) = usage {
-                inner.snapshot.usage = usage;
+                Arc::make_mut(&mut inner.snapshot).usage = usage;
                 inner.usage_at = Some(Instant::now());
             }
             let snapshot = inner.snapshot.clone();
@@ -90,6 +93,10 @@ impl TrayRuntime {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        self.shared_snapshot().as_ref().clone()
+    }
+
+    pub fn shared_snapshot(&self) -> Arc<Snapshot> {
         self.inner
             .lock()
             .map(|inner| inner.snapshot.clone())
@@ -104,17 +111,21 @@ impl TrayRuntime {
     }
 
     pub fn draw_panel(&self, ui: &mut egui::Ui) {
-        let snapshot = self.snapshot();
+        let snapshot = self.shared_snapshot();
         let jobs = self.jobs();
         let mut pending = Vec::new();
         let mut close = false;
         enforce_min_size(ui);
         if let Ok(mut inner) = self.inner.lock() {
-            egui::CentralPanel::default().show(ui, |ui| {
-                close = inner
-                    .panel
-                    .ui(ui, &snapshot, &jobs, |command| pending.push(command));
-            });
+            glass::apply(ui.ctx());
+            glass::paint_window(ui);
+            egui::CentralPanel::default()
+                .frame(glass::content_frame())
+                .show(ui, |ui| {
+                    close = inner
+                        .panel
+                        .ui(ui, &snapshot, &jobs, |command| pending.push(command));
+                });
             for command in pending {
                 match command {
                     PanelCommand::Add(job) => {
@@ -145,6 +156,7 @@ pub fn run_standalone(show_on_start: bool) -> Result<()> {
             .with_title(i18n::panel_title())
             .with_inner_size(PANEL_DEFAULT_SIZE)
             .with_min_inner_size(PANEL_MIN_SIZE)
+            .with_transparent(true)
             .with_resizable(true)
             .with_visible(show_on_start),
         ..Default::default()
@@ -152,7 +164,8 @@ pub fn run_standalone(show_on_start: bool) -> Result<()> {
     eframe::run_native(
         "ai-tray-agents",
         options,
-        Box::new(move |_cc| {
+        Box::new(move |cc| {
+            glass::apply(&cc.egui_ctx);
             Ok(Box::new(StandaloneApp {
                 runtime: app_runtime,
                 clicks,
@@ -170,6 +183,10 @@ struct StandaloneApp {
 }
 
 impl eframe::App for StandaloneApp {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        glass::CLEAR
+    }
+
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         while self.clicks.try_recv().is_ok() {
             self.runtime.open_panel(None);
